@@ -1,9 +1,8 @@
 import Foundation
 import JavaScriptCore
 
-/// Copy-friendly adapter that demonstrates the preferred layout:
-/// keep all business logic inside a dedicated service (`TemplateService`)
-/// and let the adapter focus purely on wiring that service into JavaScript.
+/// Copy-friendly adapter that demonstrates the synchronous pattern:
+/// keep business logic inside `TemplateService` and expose it under a namespace.
 public struct TemplateAdapter: JavaScriptAdapter {
     private let namespace: NSString
     private let service: TemplateService

@@ -1,24 +1,36 @@
 import Foundation
 import JavaScriptCore
 
-/// Adapter that wires the JavaScript `console.log` function to a `ConsoleLogService`.
-/// The service decides how to format and output the messages.
+/// Adapter that exposes logging functions via the `console` namespace.
+/// Mirrors the synchronous pattern used by all non-Promise adapters.
 public struct ConsoleAdapter: JavaScriptAdapter {
+    private let namespace: NSString
     private let service: ConsoleLogService
 
-    public init(service: ConsoleLogService = ConsoleLogService()) {
+    public init(namespace: String = "console",
+                service: ConsoleLogService = ConsoleLogService()) {
+        self.namespace = namespace as NSString
         self.service = service
     }
 
     public func register(in context: JSContext) {
-        guard let console = JSValue(newObjectIn: context) else { return }
+        let api = ConsoleAPI(service: service)
+        context.setObject(api, forKeyedSubscript: namespace)
+    }
+}
 
-        let handler = service
-        let log: @convention(block) (JSValue) -> Void = { value in
-            handler.log(value)
-        }
+@objc protocol ConsoleAPIExports: JSExport {
+    func log(_ value: JSValue)
+}
 
-        console.setObject(log, forKeyedSubscript: "log" as NSString)
-        context.setObject(console, forKeyedSubscript: "console" as NSString)
+private final class ConsoleAPI: NSObject, ConsoleAPIExports {
+    private let service: ConsoleLogService
+
+    init(service: ConsoleLogService) {
+        self.service = service
+    }
+
+    func log(_ value: JSValue) {
+        service.log(value)
     }
 }

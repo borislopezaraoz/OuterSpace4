@@ -88,31 +88,33 @@ private func testAsyncTemplateAdapter() throws {
 
 private func testCommandRunner() throws {
     let stub = StubCommandExecutor()
-    var logs: [String] = []
 
     let runner = try JSRunner()
     runner.register([
-        ConsoleAdapter(service: ConsoleLogService(writer: { logs.append($0) })),
         CommandRunnerAdapter(service: stub)
     ])
 
-    _ = try runner.evaluate(script: """
+    let promise = try runner.evaluate(script: """
     (async () => {
-        const first = commandRunner.run('first command');
-        const second = commandRunner.run('second command');
-        const results = await Promise.all([first, second]);
-        console.log(results.map(r => r.output).join(','));
+        const results = await Promise.all([
+            commandRunner.run('first command'),
+            commandRunner.run('second command')
+        ]);
+        return results.map(r => r.output);
     })();
     """)
 
-    try waitUntil({ logs.count == 1 }, timeout: 2)
+    guard let resolved = try awaitPromise(promise),
+          let outputs = resolved.toArray() as? [String] else {
+        throw TestFailure(message: "Promise did not resolve to an array")
+    }
 
     guard stub.commands == ["first command", "second command"] else {
         throw TestFailure(message: "Expected executor to receive both commands, got \(stub.commands)")
     }
 
-    guard logs == ["echoed: first command,echoed: second command"] else {
-        throw TestFailure(message: "Unexpected log output: \(logs)")
+    guard outputs == ["echoed: first command", "echoed: second command"] else {
+        throw TestFailure(message: "Unexpected outputs: \(outputs)")
     }
 }
 
@@ -146,17 +148,6 @@ private final class StubCommandExecutor: CommandExecuting {
 }
 
 // MARK: - Helpers
-
-private func waitUntil(_ condition: @escaping () -> Bool, timeout: TimeInterval) throws {
-    let deadline = Date().addingTimeInterval(timeout)
-    while !condition() && Date() < deadline {
-        RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-    }
-
-    if !condition() {
-        throw TestFailure(message: "Timed out waiting for condition")
-    }
-}
 
 private func awaitPromise(_ promise: JSValue?, timeout: TimeInterval = 2.0) throws -> JSValue? {
     guard let promise = promise else { return nil }

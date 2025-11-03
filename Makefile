@@ -1,5 +1,5 @@
 # Helper targets for building, testing, and running the JS runner CLI.
-SWIFT_SOURCES := $(shell find Sources/JSRunner -name '*.swift' | sort)
+SWIFT_SOURCES := $(shell find Sources -path 'Sources/RunJS' -prune -o -name '*.swift' -print | sort)
 SWIFT_MAIN := Sources/RunJS/main.swift
 BUILD_DIR := build
 BIN := $(BUILD_DIR)/runjs

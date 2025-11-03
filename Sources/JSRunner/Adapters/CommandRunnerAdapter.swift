@@ -7,33 +7,36 @@ import JavaScriptCore
 public struct CommandRunnerAdapter: JavaScriptAdapter {
     private let namespace: NSString
     private let service: CommandExecuting
+    private let queue: DispatchQueue
 
     public init(namespace: String = "commandRunner",
-                service: CommandExecuting = CommandRunnerService()) {
+                service: CommandExecuting = CommandRunnerService(),
+                queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated)) {
         self.namespace = namespace as NSString
         self.service = service
+        self.queue = queue
     }
 
     public func register(in context: JSContext) {
-        let bridge = Bridge(context: context, service: service)
-        context.setObject(bridge, forKeyedSubscript: namespace)
+        let api = CommandRunnerAPI(context: context, service: service, queue: queue)
+        context.setObject(api, forKeyedSubscript: namespace)
     }
 }
 
 // MARK: - JavaScript surface
 
-@objc protocol CommandRunnerExports: JSExport {
+@objc protocol CommandRunnerAPIExports: JSExport {
     func run(_ command: String) -> JSValue
 }
 
-private final class Bridge: NSObject, CommandRunnerExports {
+private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
     private let context: JSContext
     private let service: CommandExecuting
     private let queue: DispatchQueue
 
     init(context: JSContext,
          service: CommandExecuting,
-         queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated)) {
+         queue: DispatchQueue) {
         self.context = context
         self.service = service
         self.queue = queue

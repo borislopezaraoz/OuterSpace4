@@ -18,7 +18,7 @@ let scriptURL = URL(fileURLWithPath: scriptPath)
 do {
     let runner = try JSRunner()
     runner.register([
-        ConsoleAdapter(service: ConsoleLogService()),
+        LoggerAdapter(service: LoggerService()),
         CommandRunnerAdapter(service: CommandRunnerService()),
         TemplateAdapter(service: TemplateService()),
         AsyncTemplateAdapter(service: AsyncTemplateService())

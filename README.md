@@ -8,18 +8,18 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
   - `JavaScriptAdapter.swift` – protocol every adapter implements.
   - `JSRunner.swift` – thin wrapper around `JSContext`.
 - `Sources/JSRunner/Adapters/`
-  - `ConsoleAdapter.swift` – bridges to `ConsoleLogService`.
+  - `LoggerAdapter.swift` – bridges to `LoggerService`.
   - `CommandRunnerAdapter.swift` – bridges to `CommandRunnerService` and returns Promises.
   - `TemplateAdapter.swift` – synchronous starter that bridges to `TemplateService`.
   - `AsyncTemplateAdapter.swift` – Promise-based starter that bridges to `AsyncTemplateService`.
-- `Sources/JSRunner/Services/`
-  - `ConsoleLogService.swift` – converts `JSValue` messages into strings.
+- `Sources/Services/`
+  - `LoggerService.swift` – formats timestamped log lines.
   - `CommandRunnerService.swift` – runs shell commands and returns their output.
   - `TemplateService.swift` – tiny synchronous demonstration service.
   - `AsyncTemplateService.swift` – coordinates parallel work and calls back once everything finishes.
 - `Sources/RunJS/main.swift` – CLI entry point that registers adapters and runs a script file.
 - `Tests/JSRunnerExamples.swift` – executable examples (double as documentation).
-- `Examples/` – ready-to-run JavaScript snippets (`console.js`, `template.js`, `command_runner.js`, `async_template.js`).
+- `Examples/` – ready-to-run JavaScript snippets (`logger.js`, `template.js`, `command_runner.js`, `async_template.js`).
 - `Makefile` – helper commands for building, testing, and running.
 
 ## Quick start
@@ -38,11 +38,11 @@ make test
 The CLI exposes, by default:
 
 ```js
-// ConsoleAdapter → ConsoleLogService
-console.log("JS says hi");
+// LoggerAdapter → LoggerService
+log.info("JS says hi");
 
 // TemplateAdapter → TemplateService
-console.log(template.example());
+log.info(template.example());
 
 // CommandRunnerAdapter → CommandRunnerService (Promise-based)
 (async () => {
@@ -50,13 +50,13 @@ console.log(template.example());
     commandRunner.run("echo hello"),
     commandRunner.run("echo world")
   ]);
-  console.log(first.output + " & " + second.output);
+  log.info(first.output + " & " + second.output);
 })();
 
 // AsyncTemplateAdapter → AsyncTemplateService (Promise helper template)
 (async () => {
   const batch = await asyncTemplate.runAll(["a", "b"]);
-  console.log(batch.join(","));
+  log.info(batch.join(","));
 })();
 ```
 
@@ -72,7 +72,7 @@ Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. T
    ```swift
    let runner = try JSRunner()
    runner.register([
-       ConsoleAdapter(service: ConsoleLogService()),
+       LoggerAdapter(service: LoggerService()),
        CommandRunnerAdapter(service: CommandRunnerService()),
         TemplateAdapter(service: TemplateService()),
         AsyncTemplateAdapter(service: AsyncTemplateService()),

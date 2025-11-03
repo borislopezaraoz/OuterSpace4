@@ -1,1 +1,2 @@
-console.log(template.example());
+// TemplateAdapter → TemplateService
+log.info(template.example());

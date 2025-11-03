@@ -11,7 +11,7 @@ private struct TestCase {
 struct JSRunnerExamples {
     static func main() throws {
         let tests: [TestCase] = [
-            TestCase(name: "console.log forwarding", action: testConsoleLog),
+            TestCase(name: "logger forwarding", action: testLoggerAdapter),
             TestCase(name: "call template service from JS", action: testTemplateAdapter),
             TestCase(name: "Promise.all with async template", action: testAsyncTemplateAdapter),
             TestCase(name: "run shell commands concurrently", action: testCommandRunner),
@@ -36,17 +36,17 @@ struct JSRunnerExamples {
     }
 }
 
-private func testConsoleLog() throws {
+private func testLoggerAdapter() throws {
     var logs: [String] = []
     let runner = try JSRunner(adapters: [])
     runner.register([
-        ConsoleAdapter(service: ConsoleLogService(writer: { logs.append($0) }))
+        LoggerAdapter(service: LoggerService(writer: { logs.append($0) }))
     ])
 
-    _ = try runner.evaluate(script: "console.log('hello world');")
+    _ = try runner.evaluate(script: "log.info('hello world');")
 
-    guard logs == ["hello world"] else {
-        throw TestFailure(message: "Expected ['hello world'], got \(logs)")
+    guard let entry = logs.first, entry.contains("hello world") else {
+        throw TestFailure(message: "Expected log entry containing 'hello world', got \(logs)")
     }
 }
 

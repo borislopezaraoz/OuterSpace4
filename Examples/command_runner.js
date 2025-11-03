@@ -1,8 +1,10 @@
 // CommandRunnerAdapter → CommandRunnerService
-(async function main() {
+async function run() {
   const [first, second] = await Promise.all([
     commandRunner.run('echo hello'),
     commandRunner.run('echo world')
   ]);
-  log.info(first.output + ' & ' + second.output);
-})();
+  log.info(`${first.output} & ${second.output}`);
+}
+
+run();

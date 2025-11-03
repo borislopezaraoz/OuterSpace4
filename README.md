@@ -19,7 +19,7 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
   - `AsyncTemplateService.swift` – coordinates parallel work and calls back once everything finishes.
 - `Sources/RunJS/main.swift` – CLI entry point that registers adapters and runs a script file.
 - `Tests/JSRunnerExamples.swift` – executable examples (double as documentation).
-- `Examples/` – ready-to-run JavaScript snippets (see `Examples/basic.js`).
+- `Examples/` – ready-to-run JavaScript snippets (`console.js`, `template.js`, `command_runner.js`, `async_template.js`).
 - `Makefile` – helper commands for building, testing, and running.
 
 ## Quick start
@@ -29,7 +29,7 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
 make compile
 
 # Run a JavaScript file from the repo's Examples folder (CLI waits for Promises)
-make run ARGS=Examples/basic.js
+make run ARGS=Examples/command_runner.js
 
 # Execute the documented examples
 make test
@@ -38,19 +38,24 @@ make test
 The CLI exposes, by default:
 
 ```js
-(async function main() {
-  console.log("JS says hi");                   // ConsoleAdapter → ConsoleLogService
-  console.log(template.example());             // TemplateAdapter → TemplateService
+// ConsoleAdapter → ConsoleLogService
+console.log("JS says hi");
 
-  const commands = [
-    commandRunner.run("echo hello"),           // returns a Promise
+// TemplateAdapter → TemplateService
+console.log(template.example());
+
+// CommandRunnerAdapter → CommandRunnerService (Promise-based)
+(async () => {
+  const [first, second] = await Promise.all([
+    commandRunner.run("echo hello"),
     commandRunner.run("echo world")
-  ];
-
-  const [first, second] = await Promise.all(commands);
+  ]);
   console.log(first.output + " & " + second.output);
+})();
 
-  const batch = await asyncTemplate.runAll(["a", "b"]); // Promise helper template
+// AsyncTemplateAdapter → AsyncTemplateService (Promise helper template)
+(async () => {
+  const batch = await asyncTemplate.runAll(["a", "b"]);
   console.log(batch.join(","));
 })();
 ```

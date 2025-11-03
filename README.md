@@ -45,19 +45,21 @@ log.info("JS says hi");
 log.info(template.example());
 
 // CommandRunnerAdapter → CommandRunnerService (Promise-based)
-(async () => {
+async function runCommands() {
   const [first, second] = await Promise.all([
     commandRunner.run("echo hello"),
     commandRunner.run("echo world")
   ]);
-  log.info(first.output + " & " + second.output);
-})();
+  log.info(`${first.output} & ${second.output}`);
+}
+runCommands();
 
 // AsyncTemplateAdapter → AsyncTemplateService (Promise helper template)
-(async () => {
+async function runBatch() {
   const batch = await asyncTemplate.runAll(["a", "b"]);
   log.info(batch.join(","));
-})();
+}
+runBatch();
 ```
 
 ## Create your own adapter

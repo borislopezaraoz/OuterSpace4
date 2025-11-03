@@ -11,12 +11,12 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
   - `LoggerAdapter.swift` – bridges to `LoggerService`.
   - `CommandRunnerAdapter.swift` – bridges to `CommandRunnerService` and returns Promises.
   - `TemplateAdapter.swift` – synchronous starter that bridges to `TemplateService`.
-  - `AsyncTemplateAdapter.swift` – Promise-based starter that bridges to `AsyncTemplateService`.
+  - `AsyncTemplateAdapter.swift` – Promise-based starter that bridges to `AsyncProcessorService` (replace with your own async service).
 - `Sources/Services/`
   - `LoggerService.swift` – formats timestamped log lines.
   - `CommandRunnerService.swift` – runs shell commands and returns their output.
   - `TemplateService.swift` – tiny synchronous demonstration service.
-  - `AsyncTemplateService.swift` – coordinates parallel work and calls back once everything finishes.
+  - `AsyncProcessorService.swift` – simple async example used by `AsyncTemplateAdapter`.
 - `Sources/RunJS/main.swift` – CLI entry point that registers adapters and runs a script file.
 - `Tests/JSRunnerExamples.swift` – executable examples (double as documentation).
 - `Examples/` – ready-to-run JavaScript snippets (`logger.js`, `template.js`, `command_runner.js`, `async_template.js`).
@@ -54,10 +54,13 @@ async function runCommands() {
 }
 runCommands();
 
-// AsyncTemplateAdapter → AsyncTemplateService (Promise helper template)
+// AsyncTemplateAdapter → custom async Swift work (Promise helper template)
 async function runBatch() {
-  const batch = await asyncTemplate.runAll(["a", "b"]);
-  log.info(batch.join(","));
+  const results = await Promise.all([
+    asyncTemplate.process("a"),
+    asyncTemplate.process("b")
+  ]);
+  log.info(results.join(","));
 }
 runBatch();
 ```
@@ -76,8 +79,8 @@ Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. T
    runner.register([
        LoggerAdapter(service: LoggerService()),
        CommandRunnerAdapter(service: CommandRunnerService()),
-        TemplateAdapter(service: TemplateService()),
-        AsyncTemplateAdapter(service: AsyncTemplateService()),
+       TemplateAdapter(service: TemplateService()),
+       AsyncTemplateAdapter(),
        MyNewAdapter()
    ])
    ```

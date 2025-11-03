@@ -64,19 +64,19 @@ private func testTemplateAdapter() throws {
 }
 
 private func testAsyncTemplateAdapter() throws {
-    let worker: AsyncTemplateService.Worker = { input, completion in
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-            completion(.success("async-\(input)"))
-        }
-    }
-    let service = AsyncTemplateService(worker: worker)
-
     let runner = try JSRunner()
-    runner.register([
-        AsyncTemplateAdapter(service: service)
-    ])
+    let adapter = AsyncTemplateAdapter(service: StubAsyncProcessor())
+    runner.register([adapter])
 
-    let promise = try runner.evaluate(script: "(async () => { return await asyncTemplate.runAll(['one', 'two']); })();")
+    let promise = try runner.evaluate(script: """
+    (async () => {
+        const [one, two] = await Promise.all([
+            asyncTemplate.process('one'),
+            asyncTemplate.process('two')
+        ]);
+        return [one, two];
+    })();
+    """)
     guard let resolved = try awaitPromise(promise) else {
         throw TestFailure(message: "Promise resolved to nil")
     }
@@ -144,6 +144,12 @@ private final class StubCommandExecutor: CommandExecuting {
     func run(_ command: String) throws -> CommandRunnerResult {
         commands.append(command)
         return CommandRunnerResult(output: "echoed: \(command)", exitCode: 0)
+    }
+}
+
+private final class StubAsyncProcessor: AsyncProcessing {
+    func process(_ input: String) throws -> String {
+        "async-\(input)"
     }
 }
 

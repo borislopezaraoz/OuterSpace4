@@ -21,7 +21,7 @@ do {
         LoggerAdapter(service: LoggerService()),
         CommandRunnerAdapter(service: CommandRunnerService()),
         TemplateAdapter(service: TemplateService()),
-        AsyncTemplateAdapter(service: AsyncTemplateService())
+        AsyncTemplateAdapter()
     ])
 
     let value = try runner.evaluateScript(at: scriptURL)

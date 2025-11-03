@@ -1,7 +1,10 @@
-// AsyncTemplateAdapter → AsyncTemplateService
+// AsyncTemplateAdapter → custom async Swift work
 async function run() {
-  const result = await asyncTemplate.runAll(['one', 'two']);
-  log.info(result.join(', '));
+  const results = await Promise.all([
+    asyncTemplate.process('one'),
+    asyncTemplate.process('two')
+  ]);
+  log.info(results.join(', '));
 }
 
 run();

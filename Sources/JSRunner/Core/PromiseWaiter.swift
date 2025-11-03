@@ -1,0 +1,29 @@
+import Foundation
+import JavaScriptCore
+
+/// Utility that keeps the current run loop alive until a JavaScript promise
+/// resolves or rejects. Handy for CLI tools that need to wait for async work.
+enum PromiseWaiter {
+    static func waitForResolution(of value: JSValue?, timeout: TimeInterval = 30.0) {
+        guard let promise = value else { return }
+
+        var isResolved = false
+
+        let resolveBlock: @convention(block) (JSValue) -> Void = { _ in
+            isResolved = true
+        }
+
+        let rejectBlock: @convention(block) (JSValue) -> Void = { error in
+            isResolved = true
+            fputs("Promise rejected: \(error.toString() ?? "unknown error")\n", stderr)
+        }
+
+        promise.invokeMethod("then", withArguments: [unsafeBitCast(resolveBlock, to: AnyObject.self)])
+        promise.invokeMethod("catch", withArguments: [unsafeBitCast(rejectBlock, to: AnyObject.self)])
+
+        let deadline = Date().addingTimeInterval(timeout)
+        while !isResolved && Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+        }
+    }
+}

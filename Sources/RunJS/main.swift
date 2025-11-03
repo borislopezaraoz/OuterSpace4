@@ -20,10 +20,12 @@ do {
     runner.register([
         ConsoleAdapter(service: ConsoleLogService()),
         CommandRunnerAdapter(service: CommandRunnerService()),
-        TemplateAdapter(service: TemplateService())
+        TemplateAdapter(service: TemplateService()),
+        AsyncTemplateAdapter(service: AsyncTemplateService())
     ])
 
-    _ = try runner.evaluateScript(at: scriptURL)
+    let value = try runner.evaluateScript(at: scriptURL)
+    PromiseWaiter.waitForResolution(of: value)
 } catch {
     fputs("\(error)\n", stderr)
     exit(1)

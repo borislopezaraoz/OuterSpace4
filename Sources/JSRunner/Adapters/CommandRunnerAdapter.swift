@@ -2,8 +2,8 @@ import Foundation
 import JavaScriptCore
 
 /// Adapter that connects the `CommandExecuting` service with JavaScript via
-/// the global `commandRunner` namespace.
-/// JavaScript usage: `commandRunner.run("echo hello")`.
+/// the global `commandRunner` namespace and resolves to `{ output, exitCode }`.
+/// JavaScript usage: `const { output } = await commandRunner.run("echo hello");`.
 public struct CommandRunnerAdapter: JavaScriptAdapter {
     private let namespace: NSString
     private let service: CommandExecuting
@@ -23,25 +23,35 @@ public struct CommandRunnerAdapter: JavaScriptAdapter {
 // MARK: - JavaScript surface
 
 @objc protocol CommandRunnerExports: JSExport {
-    func run(_ command: String) -> String
+    func run(_ command: String) -> JSValue
 }
 
 private final class Bridge: NSObject, CommandRunnerExports {
     private let context: JSContext
     private let service: CommandExecuting
+    private let queue: DispatchQueue
 
-    init(context: JSContext, service: CommandExecuting) {
+    init(context: JSContext,
+         service: CommandExecuting,
+         queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated)) {
         self.context = context
         self.service = service
+        self.queue = queue
     }
 
-    func run(_ command: String) -> String {
-        do {
-            let result = try service.run(command)
-            return result.output
-        } catch {
-            context.exception = JSValue(newErrorFromMessage: "\(error)", in: context)
-            return ""
+    func run(_ command: String) -> JSValue {
+        PromiseFactory.make(in: context) { resolve, reject in
+            self.queue.async {
+                do {
+                    let result = try self.service.run(command)
+                    resolve([
+                        "output": result.output,
+                        "exitCode": result.exitCode
+                    ])
+                } catch {
+                    reject("\(error)")
+                }
+            }
         }
     }
 }

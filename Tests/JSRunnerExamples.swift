@@ -1,5 +1,6 @@
 /// Executable examples that double as lightweight tests for the adapters/services.
 import Foundation
+import JavaScriptCore
 
 private struct TestCase {
     let name: String
@@ -12,7 +13,8 @@ struct JSRunnerExamples {
         let tests: [TestCase] = [
             TestCase(name: "console.log forwarding", action: testConsoleLog),
             TestCase(name: "call template service from JS", action: testTemplateAdapter),
-            TestCase(name: "run shell command via adapter", action: testCommandRunner),
+            TestCase(name: "Promise.all with async template", action: testAsyncTemplateAdapter),
+            TestCase(name: "run shell commands concurrently", action: testCommandRunner),
             TestCase(name: "throw JS exception", action: testJavaScriptException)
         ]
 
@@ -61,23 +63,56 @@ private func testTemplateAdapter() throws {
     }
 }
 
-private func testCommandRunner() throws {
-    let stub = StubCommandExecutor()
+private func testAsyncTemplateAdapter() throws {
+    let worker: AsyncTemplateService.Worker = { input, completion in
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+            completion(.success("async-\(input)"))
+        }
+    }
+    let service = AsyncTemplateService(worker: worker)
 
     let runner = try JSRunner()
     runner.register([
-        ConsoleAdapter(service: ConsoleLogService(writer: { _ in })),
+        AsyncTemplateAdapter(service: service)
+    ])
+
+    let promise = try runner.evaluate(script: "(async () => { return await asyncTemplate.runAll(['one', 'two']); })();")
+    guard let resolved = try awaitPromise(promise) else {
+        throw TestFailure(message: "Promise resolved to nil")
+    }
+
+    guard let array = resolved.toArray() as? [String], array == ["async-one", "async-two"] else {
+        throw TestFailure(message: "Unexpected asyncTemplate result: \(resolved.toString() ?? "<nil>")")
+    }
+}
+
+private func testCommandRunner() throws {
+    let stub = StubCommandExecutor()
+    var logs: [String] = []
+
+    let runner = try JSRunner()
+    runner.register([
+        ConsoleAdapter(service: ConsoleLogService(writer: { logs.append($0) })),
         CommandRunnerAdapter(service: stub)
     ])
 
-    let result = try runner.evaluate(script: "commandRunner.run('echo hello');")
+    _ = try runner.evaluate(script: """
+    (async () => {
+        const first = commandRunner.run('first command');
+        const second = commandRunner.run('second command');
+        const results = await Promise.all([first, second]);
+        console.log(results.map(r => r.output).join(','));
+    })();
+    """)
 
-    guard stub.commands == ["echo hello"] else {
-        throw TestFailure(message: "Expected executor to receive command, got \(stub.commands)")
+    try waitUntil({ logs.count == 1 }, timeout: 2)
+
+    guard stub.commands == ["first command", "second command"] else {
+        throw TestFailure(message: "Expected executor to receive both commands, got \(stub.commands)")
     }
 
-    guard result?.toString() == "echoed: echo hello" else {
-        throw TestFailure(message: "Unexpected result: \(String(describing: result))")
+    guard logs == ["echoed: first command,echoed: second command"] else {
+        throw TestFailure(message: "Unexpected log output: \(logs)")
     }
 }
 
@@ -108,4 +143,50 @@ private final class StubCommandExecutor: CommandExecuting {
         commands.append(command)
         return CommandRunnerResult(output: "echoed: \(command)", exitCode: 0)
     }
+}
+
+// MARK: - Helpers
+
+private func waitUntil(_ condition: @escaping () -> Bool, timeout: TimeInterval) throws {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !condition() && Date() < deadline {
+        RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+    }
+
+    if !condition() {
+        throw TestFailure(message: "Timed out waiting for condition")
+    }
+}
+
+private func awaitPromise(_ promise: JSValue?, timeout: TimeInterval = 2.0) throws -> JSValue? {
+    guard let promise = promise else { return nil }
+
+    var resolvedValue: JSValue?
+    var rejectionMessage: String?
+
+    let resolveBlock: @convention(block) (JSValue) -> Void = { value in
+        resolvedValue = value
+    }
+
+    let rejectBlock: @convention(block) (JSValue) -> Void = { error in
+        rejectionMessage = error.toString()
+    }
+
+    promise.invokeMethod("then", withArguments: [unsafeBitCast(resolveBlock, to: AnyObject.self)])
+    promise.invokeMethod("catch", withArguments: [unsafeBitCast(rejectBlock, to: AnyObject.self)])
+
+    let deadline = Date().addingTimeInterval(timeout)
+    while resolvedValue == nil && rejectionMessage == nil && Date() < deadline {
+        RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+    }
+
+    if let message = rejectionMessage {
+        throw TestFailure(message: "Promise rejected: \(message)")
+    }
+
+    guard let value = resolvedValue else {
+        throw TestFailure(message: "Timed out awaiting promise")
+    }
+
+    return value
 }

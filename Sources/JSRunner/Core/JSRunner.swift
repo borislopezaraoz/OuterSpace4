@@ -1,3 +1,5 @@
+/// Core runner that owns a single `JSContext` and evaluates scripts after
+/// adapters have been registered to expose Swift functionality.
 import Foundation
 import JavaScriptCore
 
@@ -18,17 +20,37 @@ public enum JSRunnerError: Error, CustomStringConvertible {
     }
 }
 
-/// High-level API for running JavaScript code through JavaScriptCore.
+/// Convenience wrapper around `JSContext`.
+/// - Construct it once.
+/// - Register one or more `JavaScriptAdapter`s.
+/// - Call `evaluate` with script content or a file URL.
 public final class JSRunner {
     private let context: JSContext
 
-    public init(adapters: [JavaScriptAdapter] = [ConsoleAdapter()]) throws {
+    public init(adapters: [JavaScriptAdapter] = []) throws {
         guard let ctx = JSContext() else {
             throw JSRunnerError.failedToCreateContext
         }
 
         context = ctx
-        adapters.forEach { $0.register(in: ctx) }
+        register(adapters)
+    }
+
+    /// Access to the underlying JavaScriptCore context in case you need lower-level APIs.
+    public var jsContext: JSContext {
+        context
+    }
+
+    /// Register a single adapter. Returns `self` to enable chaining.
+    @discardableResult
+    public func register(_ adapter: JavaScriptAdapter) -> JSRunner {
+        adapter.register(in: context)
+        return self
+    }
+
+    /// Register multiple adapters in one call.
+    public func register(_ adapters: [JavaScriptAdapter]) {
+        adapters.forEach { register($0) }
     }
 
     /// Evaluates JS source code from disk.
@@ -44,7 +66,7 @@ public final class JSRunner {
         return try evaluate(script: script, fileURL: url)
     }
 
-    /// Evaluates in-memory JS source code.
+    /// Evaluates in-memory JS source code. Pass `fileURL` if you want better stack traces.
     @discardableResult
     public func evaluate(script: String, fileURL: URL? = nil) throws -> JSValue? {
         var capturedException: JSValue?

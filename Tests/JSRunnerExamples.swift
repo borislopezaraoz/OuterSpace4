@@ -1,3 +1,4 @@
+/// Executable examples that double as lightweight tests for the adapters/services.
 import Foundation
 
 private struct TestCase {
@@ -10,7 +11,8 @@ struct JSRunnerExamples {
     static func main() throws {
         let tests: [TestCase] = [
             TestCase(name: "console.log forwarding", action: testConsoleLog),
-            TestCase(name: "call Swift.greet from JS", action: testSwiftBinding),
+            TestCase(name: "call template service from JS", action: testTemplateAdapter),
+            TestCase(name: "run shell command via adapter", action: testCommandRunner),
             TestCase(name: "throw JS exception", action: testJavaScriptException)
         ]
 
@@ -34,9 +36,9 @@ struct JSRunnerExamples {
 
 private func testConsoleLog() throws {
     var logs: [String] = []
-    let runner = try JSRunner(adapters: [
-        ConsoleAdapter(writer: { logs.append($0) }),
-        SwiftBindingsAdapter()
+    let runner = try JSRunner(adapters: [])
+    runner.register([
+        ConsoleAdapter(service: ConsoleLogService(writer: { logs.append($0) }))
     ])
 
     _ = try runner.evaluate(script: "console.log('hello world');")
@@ -46,14 +48,35 @@ private func testConsoleLog() throws {
     }
 }
 
-private func testSwiftBinding() throws {
-    let runner = try JSRunner(adapters: [
-        ConsoleAdapter(),
-        SwiftBindingsAdapter()
+private func testTemplateAdapter() throws {
+    let service = TemplateService()
+    let runner = try JSRunner()
+    runner.register([
+        TemplateAdapter(service: service)
     ])
 
-    let result = try runner.evaluate(script: "Swift.greet('Jupiter');")
-    guard result?.toString() == "Hello, Jupiter from Swift" else {
+    let result = try runner.evaluate(script: "template.example();")
+    guard result?.toString() == service.example() else {
+        throw TestFailure(message: "Unexpected result: \(String(describing: result))")
+    }
+}
+
+private func testCommandRunner() throws {
+    let stub = StubCommandExecutor()
+
+    let runner = try JSRunner()
+    runner.register([
+        ConsoleAdapter(service: ConsoleLogService(writer: { _ in })),
+        CommandRunnerAdapter(service: stub)
+    ])
+
+    let result = try runner.evaluate(script: "commandRunner.run('echo hello');")
+
+    guard stub.commands == ["echo hello"] else {
+        throw TestFailure(message: "Expected executor to receive command, got \(stub.commands)")
+    }
+
+    guard result?.toString() == "echoed: echo hello" else {
         throw TestFailure(message: "Unexpected result: \(String(describing: result))")
     }
 }
@@ -74,4 +97,15 @@ private struct TestFailure: Error, CustomStringConvertible {
     let message: String
 
     var description: String { message }
+}
+
+// MARK: - Test doubles
+
+private final class StubCommandExecutor: CommandExecuting {
+    var commands: [String] = []
+
+    func run(_ command: String) throws -> CommandRunnerResult {
+        commands.append(command)
+        return CommandRunnerResult(output: "echoed: \(command)", exitCode: 0)
+    }
 }

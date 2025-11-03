@@ -1,55 +1,68 @@
 # RunJS
 
-Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes Swift functions to JavaScript, and lets you extend the bridge through small adapters.
+Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes Swift functions to JavaScript, and keeps the Swift ⇄ JS boundary explicit via tiny “adapter” types.
 
 ## Layout
 
-- `Sources/JSRunner` — core library files you can reuse from other apps.
-  - `JSRunner.swift` wraps `JSContext`, script loading, and error handling.
-  - `ConsoleAdapter.swift` provides a `console.log` bridge (customisable writer).
-  - `SwiftBindings.swift` defines the Swift functions that JavaScript can call.
-  - `JavaScriptAdapter.swift` is the protocol for injecting adapters.
-- `Sources/RunJS/main.swift` — command-line entry point.
-- `Tests/JSRunnerExamples.swift` — executable examples serving as lightweight tests.
-- `Makefile` — build helpers for common tasks.
+- `Sources/JSRunner/Core/`
+  - `JavaScriptAdapter.swift` – protocol every adapter implements.
+  - `JSRunner.swift` – thin wrapper around `JSContext`.
+- `Sources/JSRunner/Adapters/`
+  - `ConsoleAdapter.swift` – bridges to `ConsoleLogService`.
+  - `CommandRunnerAdapter.swift` – bridges to `CommandRunnerService`.
+  - `TemplateAdapter.swift` – heavily commented copy/paste starter (bridges to `TemplateService`).
+- `Sources/JSRunner/Services/`
+  - `ConsoleLogService.swift` – converts `JSValue` messages into strings.
+  - `CommandRunnerService.swift` – runs shell commands and returns their output.
+  - `TemplateService.swift` – tiny demonstration service used by the template adapter.
+- `Sources/RunJS/main.swift` – CLI entry point that registers adapters and runs a script file.
+- `Tests/JSRunnerExamples.swift` – executable examples (double as documentation).
+- `Examples/` – ready-to-run JavaScript snippets (see `Examples/basic.js`).
+- `Makefile` – helper commands for building, testing, and running.
 
-## Usage
-
-### Build the CLI
+## Quick start
 
 ```sh
+# Build the CLI binary in ./build
 make compile
-```
 
-The compiled binary lives at `build/runjs`.
+# Run a JavaScript file from the repo's Examples folder
+make run ARGS=Examples/basic.js
 
-### Run a JavaScript file
-
-```sh
-make run ARGS=/path/to/script.js
-```
-
-Inside JavaScript you can call `console.log` and any Swift functions exposed via `SwiftBindings` (default namespace is `Swift`):
-
-```js
-console.log("JS says hi");
-console.log(Swift.hello());
-console.log(Swift.greet("Mars"));
-```
-
-### Extend Swift bindings
-
-Add methods to `SwiftBindingsExports` and implement them in `SwiftBindings`. They become immediately available to JavaScript under the configured namespace. To expose additional Swift functionality, create another type that conforms to `JavaScriptAdapter` and register it when you instantiate `JSRunner`.
-
-### Example-based tests
-
-```sh
+# Execute the documented examples
 make test
 ```
 
-This compiles and runs the examples in `Tests/JSRunnerExamples.swift`. Each example prints a `[PASS]` line when successful and a `[FAIL]` line otherwise.
+The CLI exposes, by default:
 
-### Clean build artefacts
+```js
+console.log("JS says hi");                     // ConsoleAdapter → ConsoleLogService
+console.log(template.example());               // TemplateAdapter → TemplateService
+console.log(commandRunner.run("echo hello"));  // CommandRunnerAdapter → CommandRunnerService
+```
+
+## Create your own adapter
+
+Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. To add a new bridge:
+
+1. Copy `TemplateAdapter.swift` (or `CommandRunnerAdapter.swift` if you prefer a production-focused example).
+2. Create a service object that contains the actual Swift functionality.
+3. Inject that service into the adapter initializer.
+4. Register the adapter:
+   ```swift
+   let runner = try JSRunner()
+   runner.register([
+       ConsoleAdapter(service: ConsoleLogService()),
+       CommandRunnerAdapter(service: CommandRunnerService()),
+       TemplateAdapter(service: TemplateService()),
+       MyNewAdapter()
+   ])
+   ```
+5. Add a tiny example to `Tests/JSRunnerExamples.swift` so future readers understand how the adapter is meant to be used.
+
+> **Tip:** Keep adapters focused—one Swift “service” per adapter. That way developers can glance at the folder and immediately see what JavaScript globals exist.
+
+## Clean up
 
 ```sh
 make clean

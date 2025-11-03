@@ -1,3 +1,4 @@
+/// CLI entry point that wires up adapters and executes the provided JavaScript file.
 import Foundation
 
 let arguments = CommandLine.arguments
@@ -15,9 +16,11 @@ let scriptPath = arguments[1]
 let scriptURL = URL(fileURLWithPath: scriptPath)
 
 do {
-    let runner = try JSRunner(adapters: [
-        ConsoleAdapter(),
-        SwiftBindingsAdapter()
+    let runner = try JSRunner()
+    runner.register([
+        ConsoleAdapter(service: ConsoleLogService()),
+        CommandRunnerAdapter(service: CommandRunnerService()),
+        TemplateAdapter(service: TemplateService())
     ])
 
     _ = try runner.evaluateScript(at: scriptURL)

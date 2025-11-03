@@ -1,24 +1,21 @@
 import Foundation
 import JavaScriptCore
 
-/// Bridges `console.log` calls to a Swift closure.
+/// Adapter that wires the JavaScript `console.log` function to a `ConsoleLogService`.
+/// The service decides how to format and output the messages.
 public struct ConsoleAdapter: JavaScriptAdapter {
-    private let writer: (String) -> Void
+    private let service: ConsoleLogService
 
-    public init(writer: @escaping (String) -> Void = { print($0) }) {
-        self.writer = writer
+    public init(service: ConsoleLogService = ConsoleLogService()) {
+        self.service = service
     }
 
     public func register(in context: JSContext) {
         guard let console = JSValue(newObjectIn: context) else { return }
 
-        let output = writer
+        let handler = service
         let log: @convention(block) (JSValue) -> Void = { value in
-            if let text = value.toString() {
-                output(text)
-            } else {
-                output(String(describing: value))
-            }
+            handler.log(value)
         }
 
         console.setObject(log, forKeyedSubscript: "log" as NSString)

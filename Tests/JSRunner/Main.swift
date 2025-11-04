@@ -1,21 +1,38 @@
 import Foundation
 
-private let tests: [(String, () throws -> Void)] = [
+private let jsRunnerTests: [(String, () throws -> Void)] = [
     ("logger forwarding", runLoggerAdapterTests),
     ("call template service from JS", runTemplateAdapterTests),
     ("Promise.all with async template", runAsyncTemplateAdapterTests),
     ("run shell commands concurrently", runCommandRunnerAdapterTests),
     ("return values", runReturnValueTests),
     ("promise returns", runReturnPromiseTests),
-    ("pod handles messages", runPodTests),
     ("throw JS exception", runJavaScriptCoreErrorTests)
 ]
 
+private let podTests: [(String, () throws -> Void)] = [
+    ("pod handles messages", runPodTests)
+]
+
 @main
-struct JSRunnerTestMain {
+struct TestMain {
     static func main() {
         var failures = 0
 
+        print("== JSRunner Tests ==")
+        failures += runSuite(jsRunnerTests)
+
+        print("\n== Pod Tests ==")
+        failures += runSuite(podTests)
+
+        if failures > 0 {
+            exit(1)
+        }
+    }
+
+    @discardableResult
+    private static func runSuite(_ tests: [(String, () throws -> Void)]) -> Int {
+        var failures = 0
         for (name, test) in tests {
             do {
                 try test()
@@ -25,9 +42,6 @@ struct JSRunnerTestMain {
                 fputs("[FAIL] \(name): \(error)\n", stderr)
             }
         }
-
-        if failures > 0 {
-            exit(1)
-        }
+        return failures
     }
 }

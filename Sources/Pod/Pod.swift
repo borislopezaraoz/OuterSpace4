@@ -91,7 +91,9 @@ public final class Pod {
             LoggerAdapter(service: LoggerService()),
             CommandRunnerAdapter(service: CommandRunnerService()),
             TemplateAdapter(service: TemplateService()),
-            AsyncTemplateAdapter()
+            AsyncTemplateAdapter(),
+        PodCommandAdapter(),
+        PodCommandAdapter()
         ])
         return runner
     }

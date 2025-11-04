@@ -1,35 +1,20 @@
-// Windows Pod: gathers window data using aerospace CLI commands.
-// Assumes the `aerospace` binary is available on the system; errors are reported in the payload.
 async function handle(message) {
-  log.info('windows pod collecting data');
-
-  const windowsResult = await commandRunner
-    .run('aerospace list-windows --workspace focused --json')
-    .catch(error => ({ output: '[]', error: String(error) }));
-
-  const focusedResult = await commandRunner
-    .run('aerospace list-windows --focused --format "%{window-id}"')
-    .catch(error => ({ output: '', error: String(error) }));
+  const [windowsCmd, focusedCmd] = await Promise.all([
+    commandRunner.run('aerospace list-windows --workspace focused --json'),
+    commandRunner.run('aerospace list-windows --focused --format "%{window-id}"')
+  ]);
 
   let windows = [];
-  let windowsError;
   try {
-    windows = JSON.parse(windowsResult.output || '[]');
+    windows = JSON.parse(windowsCmd.output || '[]');
   } catch (error) {
-    windowsError = String(error);
+    log.error(`Failed to parse windows JSON: ${error}`);
   }
 
-  const focusedWindowId = parseInt(focusedResult.output || '', 10);
-
-  const errors = [];
-  if (windowsResult.error) errors.push(windowsResult.error);
-  if (focusedResult.error) errors.push(focusedResult.error);
-  if (windowsError) errors.push(windowsError);
-
+  const focusedWindowId = parseInt(focusedCmd.output || '', 10);
   return {
     action: 'windows',
     windows,
-    focusedWindowId: Number.isNaN(focusedWindowId) ? null : focusedWindowId,
-    errors
+    focusedWindowId: Number.isNaN(focusedWindowId) ? null : focusedWindowId
   };
 }

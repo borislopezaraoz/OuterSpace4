@@ -28,14 +28,14 @@ $(TEST_BIN): $(SWIFT_COMMON_JSRUNNER) $(TEST_SOURCES)
 	swiftc $(TEST_SOURCES) $(SWIFT_COMMON_JSRUNNER) -o $@ -framework JavaScriptCore
 
 test: $(TEST_BIN)
-	$(TEST_BIN)
+	@$(TEST_BIN)
 
 jsrunner-examples: $(JSRUNNER_BIN)
-	$(JSRUNNER_BIN) Examples/JSRunner/sync_example.js
-	$(JSRUNNER_BIN) Examples/JSRunner/async_example.js
+	@$(JSRUNNER_BIN) Examples/JSRunner/sync_example.js
+	@$(JSRUNNER_BIN) Examples/JSRunner/async_example.js
 
 pods-examples: $(POD_BIN)
-	$(POD_BIN) Examples/Pods/Windows
+	@$(POD_BIN) Examples/Pods/Windows
 
 clean:
 	rm -rf $(BUILD_DIR)

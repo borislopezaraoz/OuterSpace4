@@ -45,12 +45,14 @@ private func makeRunner() throws -> JSRunner {
 private func handleResult(_ value: JSValue?, in context: JSContext) {
     guard let value, !value.isUndefined else { return }
 
-    if let promise = findPromise(in: value),
-       let resolved = PromiseWaiter.waitForResolution(of: promise) {
-        print(describe(resolved))
-    } else {
-        print(describe(value))
+    if let promise = findPromise(in: value) {
+        if let resolved = PromiseWaiter.waitForResolution(of: promise) {
+            print(describe(resolved))
+        }
+        return
     }
+
+    print(describe(value))
 }
 
 /// Detects if the value behaves like a Promise.
@@ -63,15 +65,10 @@ private func findPromise(in value: JSValue) -> JSValue? {
 
 /// Produces a human-readable description of a JS value.
 private func describe(_ value: JSValue) -> String {
-    if value.isArray {
-        let items = value.toArray()?.map { String(describing: $0) } ?? []
-        return "[\(items.joined(separator: ", "))]"
-    }
-
-    if value.isObject,
-       let json = try? JSONSerialization.data(withJSONObject: value.toDictionary() ?? [:],
-                                              options: [.prettyPrinted]),
-       let string = String(data: json, encoding: .utf8) {
+    if let object = value.toObject(),
+       let data = try? JSONSerialization.data(withJSONObject: object,
+                                              options: [.prettyPrinted, .fragmentsAllowed]),
+       let string = String(data: data, encoding: .utf8) {
         return string
     }
 

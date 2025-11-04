@@ -11,7 +11,11 @@ enum PromiseWaiter {
         var isResolved = false
 
         let resolveBlock: @convention(block) (JSValue) -> Void = { value in
-            resolvedValue = value
+            if value.isUndefined || value.isNull {
+                resolvedValue = nil
+            } else {
+                resolvedValue = value
+            }
             isResolved = true
         }
 

@@ -28,13 +28,16 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
 
 ```sh
 # Build the CLI binary in ./build
-make compile
+make jsrunner
 
 # Run the bundled examples
-make examples
+make jsrunner-examples
 
 # Execute the documented examples
 make test
+
+# Run pod examples
+make pods-examples
 ```
 
 The CLI exposes, by default:

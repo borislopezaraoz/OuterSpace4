@@ -28,8 +28,8 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
 # Build the CLI binary in ./build
 make compile
 
-# Run the bundled examples (sync and async)
-make examples
+# Run a JavaScript file from the repo's Examples folder (CLI waits for Promises)
+make run ARGS=Examples/JSRunner/command_runner.js
 
 # Execute the documented examples
 make test
@@ -40,7 +40,7 @@ The CLI exposes, by default:
 ```js
 // Synchronous example
 log.info('Sync example starting');
-const hello = commandRunner.runSync('echo sync-hello');
+const hello = commandRunner.run('echo sync-hello');
 log.debug(`Command output: ${hello.output}`);
 ({ status: 'sync-complete', commandOutput: hello.output, timestamp: Date.now() });
 
@@ -80,7 +80,7 @@ Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. T
        MyNewAdapter()
    ])
    ```
-6. Add a tiny example to the `Tests/JSRunner` suite so future readers understand how the adapter is meant to be used.
+6. Add a tiny example to `Tests/JSRunnerExamples.swift` so future readers understand how the adapter is meant to be used.
 
 > **Tip:** Keep adapters focused—one Swift “service” per adapter. That way developers can glance at the folder and immediately see what JavaScript globals exist.
 

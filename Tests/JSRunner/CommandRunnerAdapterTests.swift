@@ -26,17 +26,6 @@ func runCommandRunnerAdapterTests() throws {
     guard stub.commands == ["first command", "second command"] else {
         throw TestFailure(message: "Command list mismatch: \(stub.commands)")
     }
-
-    let syncValue = try runner.evaluate(script: "commandRunner.runSync('third command');")
-    guard let dict = syncValue?.toDictionary() as? [String: Any],
-          dict["output"] as? String == "echoed: third command"
-    else {
-        throw TestFailure(message: "runSync did not return expected result")
-    }
-
-    guard stub.commands == ["first command", "second command", "third command"] else {
-        throw TestFailure(message: "runSync command not recorded")
-    }
 }
 
 private final class StubCommandExecutor: CommandExecuting {

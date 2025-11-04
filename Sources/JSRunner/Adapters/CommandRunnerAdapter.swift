@@ -27,7 +27,6 @@ public struct CommandRunnerAdapter: JavaScriptAdapter {
 
 @objc protocol CommandRunnerAPIExports: JSExport {
     func run(_ command: String) -> JSValue
-    func runSync(_ command: String) -> [String: Any]
 }
 
 private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
@@ -56,22 +55,6 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
                     reject("\(error)")
                 }
             }
-        }
-    }
-
-    func runSync(_ command: String) -> [String: Any] {
-        do {
-            let result = try service.run(command)
-            return [
-                "output": result.output,
-                "exitCode": result.exitCode
-            ]
-        } catch {
-            return [
-                "output": "",
-                "exitCode": -1,
-                "error": String(describing: error)
-            ]
         }
     }
 }

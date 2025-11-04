@@ -4,12 +4,14 @@ import JavaScriptCore
 /// Utility that keeps the current run loop alive until a JavaScript promise
 /// resolves or rejects. Handy for CLI tools that need to wait for async work.
 enum PromiseWaiter {
-    static func waitForResolution(of value: JSValue?, timeout: TimeInterval = 30.0) {
-        guard let promise = value else { return }
+    static func waitForResolution(of value: JSValue?, timeout: TimeInterval = 30.0) -> JSValue? {
+        guard let promise = value else { return nil }
 
+        var resolvedValue: JSValue?
         var isResolved = false
 
-        let resolveBlock: @convention(block) (JSValue) -> Void = { _ in
+        let resolveBlock: @convention(block) (JSValue) -> Void = { value in
+            resolvedValue = value
             isResolved = true
         }
 
@@ -25,5 +27,7 @@ enum PromiseWaiter {
         while !isResolved && Date() < deadline {
             RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
         }
+
+        return resolvedValue
     }
 }

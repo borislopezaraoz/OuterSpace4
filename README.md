@@ -19,7 +19,7 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
   - `AsyncProcessorService.swift` – simple async example used by `AsyncTemplateAdapter`.
 - `Sources/RunJS/main.swift` – CLI entry point that registers adapters and runs a script file.
 - `Tests/JSRunnerExamples.swift` – executable examples (double as documentation).
-- `Examples/` – ready-to-run JavaScript snippets (`logger.js`, `template.js`, `command_runner.js`, `async_template.js`).
+- `Examples/JSRunner` – ready-to-run JavaScript snippets (`logger.js`, `template.js`, `command_runner.js`, `async_template.js`, `return_value.js`, `return_promise.js`).
 - `Makefile` – helper commands for building, testing, and running.
 
 ## Quick start
@@ -29,7 +29,7 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
 make compile
 
 # Run a JavaScript file from the repo's Examples folder (CLI waits for Promises)
-make run ARGS=Examples/command_runner.js
+make run ARGS=Examples/JSRunner/command_runner.js
 
 # Execute the documented examples
 make test
@@ -63,6 +63,12 @@ async function runBatch() {
   log.info(results.join(","));
 }
 runBatch();
+
+// Returning a plain value writes it to stdout
+'Hello from JavaScript';
+
+// Returning a promise prints its resolved value once complete
+(async () => ({ message: 'Hello from a promise', numbers: [1, 2, 3] }))();
 ```
 
 ## Create your own adapter

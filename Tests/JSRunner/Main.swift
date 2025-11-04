@@ -7,6 +7,7 @@ private let tests: [(String, () throws -> Void)] = [
     ("run shell commands concurrently", runCommandRunnerAdapterTests),
     ("return values", runReturnValueTests),
     ("promise returns", runReturnPromiseTests),
+    ("pod handles messages", runPodTests),
     ("throw JS exception", runJavaScriptCoreErrorTests)
 ]
 

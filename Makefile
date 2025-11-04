@@ -6,7 +6,7 @@ BUILD_DIR := build
 BIN := $(BUILD_DIR)/JSRunner
 TEST_BIN := $(BUILD_DIR)/jsrunner-examples
 
-.PHONY: compile test run clean
+.PHONY: compile test examples clean
 
 compile: $(BIN)
 
@@ -21,8 +21,9 @@ $(TEST_BIN): $(TEST_SOURCES) $(SWIFT_SOURCES)
 	@mkdir -p $(BUILD_DIR)
 	swiftc $(TEST_SOURCES) $(SWIFT_SOURCES) -o $(TEST_BIN) -framework JavaScriptCore
 
-run: compile
-	$(BIN) $(ARGS)
+examples: compile
+	$(BIN) Examples/JSRunner/sync_example.js
+	$(BIN) Examples/JSRunner/async_example.js
 
 clean:
 	rm -rf $(BUILD_DIR)

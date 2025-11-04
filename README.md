@@ -19,7 +19,9 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
   - `AsyncProcessorService.swift` – simple async example used by `AsyncTemplateAdapter`.
 - `Sources/JSRunner/main.swift` – CLI entry point that registers adapters and runs a script file.
 - `Tests/JSRunner` – executable examples (double as documentation) split per adapter.
+- `Tests/Pod` – pod-specific tests.
 - `Examples/JSRunner` – ready-to-run JavaScript snippets (`sync_example.js`, `async_example.js`).
+- `Examples/Pods` – sample pods (`Greeter`, `Windows`).
 - `Makefile` – helper commands for building, testing, and running.
 
 ## Quick start

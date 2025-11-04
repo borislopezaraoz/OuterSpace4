@@ -55,7 +55,15 @@ public final class Pod {
 
         let result = handleFunction.call(withArguments: [jsMessage])
 
-        guard let value = result, !value.isUndefined else {
+        let valueToInspect: JSValue?
+
+        if let promise = result, isPromise(promise) {
+            valueToInspect = PromiseWaiter.waitForResolution(of: promise)
+        } else {
+            valueToInspect = result
+        }
+
+        guard let value = valueToInspect, !value.isUndefined else {
             return nil
         }
 
@@ -68,6 +76,13 @@ public final class Pod {
         }
 
         return dictionary
+    }
+
+    private func isPromise(_ value: JSValue) -> Bool {
+        guard value.isObject,
+              let then = value.objectForKeyedSubscript("then"),
+              then.isObject else { return false }
+        return true
     }
 
     private static func makeRunner() throws -> JSRunner {

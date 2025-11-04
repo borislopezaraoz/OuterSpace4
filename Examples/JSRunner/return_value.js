@@ -1,2 +1,2 @@
-// Example script that simply returns a value.
+// Demonstrates returning a plain value from the script.
 'Hello from JavaScript';

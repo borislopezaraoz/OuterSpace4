@@ -5,6 +5,8 @@ private let tests: [(String, () throws -> Void)] = [
     ("call template service from JS", runTemplateAdapterTests),
     ("Promise.all with async template", runAsyncTemplateAdapterTests),
     ("run shell commands concurrently", runCommandRunnerAdapterTests),
+    ("return values", runReturnValueTests),
+    ("promise returns", runReturnPromiseTests),
     ("throw JS exception", runJavaScriptCoreErrorTests)
 ]
 

@@ -1,4 +1,4 @@
-// CommandRunnerAdapter → CommandRunnerService
+// Demonstrates running shell commands via CommandRunnerAdapter.
 async function run() {
   const [first, second] = await Promise.all([
     commandRunner.run('echo hello'),

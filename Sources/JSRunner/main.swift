@@ -1,31 +1,34 @@
-/// CLI entry point that wires up adapters and executes the provided JavaScript file.
+/// CLI entry point that wires up adapters and runs a JavaScript file.
 import Foundation
 import JavaScriptCore
 
-let arguments = CommandLine.arguments
+// MARK: - Entry point
 
-func printUsage(_ executable: String) {
-    fputs("Usage: \(executable) <script.js>\n", stderr)
+let args = CommandLine.arguments
+
+func printUsage(_ exec: String) {
+    fputs("Usage: \(exec) <script.js>\n", stderr)
 }
 
-guard arguments.count == 2 else {
-    printUsage(arguments.first ?? "runjs")
+guard args.count == 2 else {
+    printUsage(args.first ?? "runjs")
     exit(1)
 }
 
-let scriptPath = arguments[1]
-let scriptURL = URL(fileURLWithPath: scriptPath)
+let scriptURL = URL(fileURLWithPath: args[1])
 
 do {
-    let runner = try buildRunner()
-    let value = try runner.evaluateScript(at: scriptURL)
-    handleReturnValue(value, in: runner.jsContext)
+    let runner = try makeRunner()
+    let result = try runner.evaluateScript(at: scriptURL)
+    handleResult(result, in: runner.jsContext)
 } catch {
     fputs("\(error)\n", stderr)
     exit(1)
 }
 
-private func buildRunner() throws -> JSRunner {
+// MARK: - Runner setup
+
+private func makeRunner() throws -> JSRunner {
     let runner = try JSRunner()
     runner.register([
         LoggerAdapter(service: LoggerService()),
@@ -36,36 +39,40 @@ private func buildRunner() throws -> JSRunner {
     return runner
 }
 
-private func handleReturnValue(_ value: JSValue?, in context: JSContext) {
-    guard let value = value, !value.isUndefined else { return }
+// MARK: - Result handling
 
-    if let promise = promiseLike(from: value, in: context) {
-        if let resolved = PromiseWaiter.waitForResolution(of: promise) {
-            print(prettyDescription(of: resolved))
-        }
-        return
+/// Handles script return value or resolved Promise.
+private func handleResult(_ value: JSValue?, in context: JSContext) {
+    guard let value, !value.isUndefined else { return }
+
+    if let promise = findPromise(in: value),
+       let resolved = PromiseWaiter.waitForResolution(of: promise) {
+        print(describe(resolved))
+    } else {
+        print(describe(value))
     }
-
-    print(prettyDescription(of: value))
 }
 
-private func promiseLike(from value: JSValue, in context: JSContext) -> JSValue? {
-    guard value.isObject else { return nil }
-    guard let then = value.objectForKeyedSubscript("then"), then.isObject else { return nil }
+/// Detects if the value behaves like a Promise.
+private func findPromise(in value: JSValue) -> JSValue? {
+    guard value.isObject,
+          let then = value.objectForKeyedSubscript("then"),
+          then.isObject else { return nil }
     return value
 }
 
-private func prettyDescription(of value: JSValue) -> String {
+/// Produces a human-readable description of a JS value.
+private func describe(_ value: JSValue) -> String {
     if value.isArray {
-        let elements = value.toArray()?.map { any in String(describing: any) } ?? []
-        return "[" + elements.joined(separator: ", ") + "]"
+        let items = value.toArray()?.map { String(describing: $0) } ?? []
+        return "[\(items.joined(separator: ", "))]"
     }
 
-    if value.isObject {
-        if let data = try? JSONSerialization.data(withJSONObject: value.toDictionary() ?? [:], options: [.prettyPrinted]),
-           let json = String(data: data, encoding: .utf8) {
-            return json
-        }
+    if value.isObject,
+       let json = try? JSONSerialization.data(withJSONObject: value.toDictionary() ?? [:],
+                                              options: [.prettyPrinted]),
+       let string = String(data: json, encoding: .utf8) {
+        return string
     }
 
     return value.toString() ?? String(describing: value)

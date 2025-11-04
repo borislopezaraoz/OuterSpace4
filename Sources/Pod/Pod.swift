@@ -89,11 +89,9 @@ public final class Pod {
         let runner = try JSRunner()
         runner.register([
             LoggerAdapter(service: LoggerService()),
-            CommandRunnerAdapter(service: CommandRunnerService()),
+            CommandRunnerAdapter(),
             TemplateAdapter(service: TemplateService()),
-            AsyncTemplateAdapter(),
-        PodCommandAdapter(),
-        PodCommandAdapter()
+            AsyncTemplateAdapter()
         ])
         return runner
     }

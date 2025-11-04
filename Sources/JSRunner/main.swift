@@ -32,7 +32,7 @@ private func makeRunner() throws -> JSRunner {
     let runner = try JSRunner()
     runner.register([
         LoggerAdapter(service: LoggerService()),
-        CommandRunnerAdapter(service: CommandRunnerService()),
+        CommandRunnerAdapter(),
         TemplateAdapter(service: TemplateService()),
         AsyncTemplateAdapter()
     ])

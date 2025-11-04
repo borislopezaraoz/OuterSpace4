@@ -52,8 +52,8 @@ log.debug(`Template produced: ${greeting}`);
 // Async example
 async function run() {
   const [first, second] = await Promise.all([
-    commandRunner.run('echo async-hello'),
-    commandRunner.run('echo async-world')
+    cmd.run('echo async-hello'),
+    cmd.run('echo async-world')
   ]);
   log.debug(`First command: ${first.output}`);
   log.debug(`Second command: ${second.output}`);

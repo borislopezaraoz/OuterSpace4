@@ -3,8 +3,8 @@ log.info('Async example starting');
 
 async function run() {
   const [hello, world] = await Promise.all([
-    commandRunner.run('echo async-hello'),
-    commandRunner.run('echo async-world')
+    cmd.run('echo async-hello'),
+    cmd.run('echo async-world')
   ]);
 
   log.debug(`First command: ${hello.output}`);

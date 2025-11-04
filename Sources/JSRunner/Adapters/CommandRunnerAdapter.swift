@@ -1,15 +1,13 @@
 import Foundation
 import JavaScriptCore
 
-/// Adapter that connects the `CommandExecuting` service with JavaScript via
-/// the global `commandRunner` namespace and resolves to `{ output, exitCode }`.
-/// JavaScript usage: `const { output } = await commandRunner.run("echo hello");`.
+/// Adapter that exposes shell helpers to JavaScript. The namespace defaults to `cmd`.
 public struct CommandRunnerAdapter: JavaScriptAdapter {
     private let namespace: NSString
     private let service: CommandExecuting
     private let queue: DispatchQueue
 
-    public init(namespace: String = "commandRunner",
+    public init(namespace: String = "cmd",
                 service: CommandExecuting = CommandRunnerService(),
                 queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated)) {
         self.namespace = namespace as NSString
@@ -27,6 +25,8 @@ public struct CommandRunnerAdapter: JavaScriptAdapter {
 
 @objc protocol CommandRunnerAPIExports: JSExport {
     func run(_ command: String) -> JSValue
+    func json(_ command: String) -> JSValue
+    func int(_ command: String) -> JSValue
 }
 
 private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
@@ -43,16 +43,52 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
     }
 
     func run(_ command: String) -> JSValue {
-        PromiseFactory.make(in: context) { resolve, reject in
+        execute(command) { result in
+            [
+                "output": result.output,
+                "exitCode": result.exitCode
+            ]
+        }
+    }
+
+    func json(_ command: String) -> JSValue {
+        execute(command) { result in
+            guard let data = result.output.data(using: .utf8),
+                  let json = try? JSONSerialization.jsonObject(with: data) else {
+                return NSNull()
+            }
+            return json
+        }
+    }
+
+    func int(_ command: String) -> JSValue {
+        execute(command) { result in
+            let trimmed = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Int(trimmed) ?? NSNull()
+        }
+    }
+
+    private func execute(_ command: String,
+                         transform: @escaping (CommandRunnerResult) -> Any) -> JSValue {
+        PromiseFactory.make(in: context) { resolve, _ in
             self.queue.async {
                 do {
                     let result = try self.service.run(command)
-                    resolve([
-                        "output": result.output,
-                        "exitCode": result.exitCode
-                    ])
+                    guard result.exitCode == 0 else {
+                        resolve(NSNull())
+                        return
+                    }
+
+                    let value = transform(result)
+                    if let jsValue = JSValue(object: value, in: self.context) {
+                        resolve(jsValue)
+                    } else if value is NSNull {
+                        resolve(NSNull())
+                    } else {
+                        resolve(NSNull())
+                    }
                 } catch {
-                    reject("\(error)")
+                    resolve(NSNull())
                 }
             }
         }

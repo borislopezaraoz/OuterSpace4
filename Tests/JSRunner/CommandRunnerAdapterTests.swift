@@ -10,8 +10,8 @@ func runCommandRunnerAdapterTests() throws {
     let promise = try runner.evaluate(script: """
     (async () => {
         const results = await Promise.all([
-            commandRunner.run('first command'),
-            commandRunner.run('second command')
+            cmd.run('first command'),
+            cmd.run('second command')
         ]);
         return results.map(r => r.output);
     })();

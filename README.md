@@ -28,8 +28,8 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
 # Build the CLI binary in ./build
 make compile
 
-# Run a JavaScript file from the repo's Examples folder (CLI waits for Promises)
-make run ARGS=Examples/JSRunner/command_runner.js
+# Run the bundled examples
+make examples
 
 # Execute the documented examples
 make test
@@ -40,9 +40,9 @@ The CLI exposes, by default:
 ```js
 // Synchronous example
 log.info('Sync example starting');
-const hello = commandRunner.run('echo sync-hello');
-log.debug(`Command output: ${hello.output}`);
-({ status: 'sync-complete', commandOutput: hello.output, timestamp: Date.now() });
+const greeting = template.example();
+log.debug(`Template produced: ${greeting}`);
+({ status: 'sync-complete', greeting, timestamp: Date.now() });
 
 // Async example
 async function run() {

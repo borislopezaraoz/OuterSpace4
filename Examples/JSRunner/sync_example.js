@@ -1,11 +1,11 @@
-// Synchronous example demonstrating logging, command execution, and returning an object.
+// Synchronous example demonstrating logging, template usage, and returning an object.
 log.info('Sync example starting');
-const hello = commandRunner.run('echo sync-hello');
-log.debug(`Command output: ${hello.output}`);
+const greeting = template.example();
+log.debug(`Template produced: ${greeting}`);
 
 log.warn('Returning the final object');
 ({
   status: 'sync-complete',
-  commandOutput: hello.output,
+  greeting,
   timestamp: Date.now()
 });

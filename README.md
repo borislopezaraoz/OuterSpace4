@@ -19,7 +19,7 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
   - `AsyncProcessorService.swift` – simple async example used by `AsyncTemplateAdapter`.
 - `Sources/JSRunner/main.swift` – CLI entry point that registers adapters and runs a script file.
 - `Tests/JSRunner` – executable examples (double as documentation) split per adapter.
-- `Examples/JSRunner` – ready-to-run JavaScript snippets (`logger.js`, `command_runner.js`, `async_template.js`, `return_value.js`).
+- `Examples/JSRunner` – ready-to-run JavaScript snippets (`sync_example.js`, `async_example.js`).
 - `Makefile` – helper commands for building, testing, and running.
 
 ## Quick start
@@ -38,37 +38,27 @@ make test
 The CLI exposes, by default:
 
 ```js
-// LoggerAdapter → LoggerService
-log.info("JS says hi");
+// Synchronous example
+log.info('Sync example starting');
+const hello = commandRunner.run('echo sync-hello');
+log.debug(`Command output: ${hello.output}`);
+({ status: 'sync-complete', commandOutput: hello.output, timestamp: Date.now() });
 
-// TemplateAdapter → TemplateService
-log.info(template.example());
-
-// CommandRunnerAdapter → CommandRunnerService (Promise-based)
-async function runCommands() {
+// Async example
+async function run() {
   const [first, second] = await Promise.all([
-    commandRunner.run("echo hello"),
-    commandRunner.run("echo world")
+    commandRunner.run('echo async-hello'),
+    commandRunner.run('echo async-world')
   ]);
-  log.info(`${first.output} & ${second.output}`);
-}
-runCommands();
-
-// AsyncTemplateAdapter → custom async Swift work (Promise helper template)
-async function runBatch() {
-  const results = await Promise.all([
-    asyncTemplate.process("a"),
-    asyncTemplate.process("b")
+  log.debug(`First command: ${first.output}`);
+  log.debug(`Second command: ${second.output}`);
+  const processed = await Promise.all([
+    asyncTemplate.process('one'),
+    asyncTemplate.process('two')
   ]);
-  log.info(results.join(","));
+  return { status: 'async-complete', commands: [first.output, second.output], processed };
 }
-runBatch();
-
-// Returning a plain value writes it to stdout
-'Hello from JavaScript';
-
-// Returning a promise prints its resolved value once complete
-(async () => ({ message: 'Hello from a promise', numbers: [1, 2, 3] }))();
+run();
 ```
 
 ## Create your own adapter

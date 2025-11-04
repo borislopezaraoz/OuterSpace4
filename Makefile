@@ -1,6 +1,5 @@
 # Build targets for JSRunner and Pod binaries and their examples.
-SWIFT_COMMON_JSRUNNER := $(shell find Sources -name '*.swift' ! -path 'Sources/JSRunner/main.swift' ! -path 'Sources/Pod/main.swift' | sort)
-SWIFT_COMMON_POD := $(shell find Sources -name '*.swift' ! -path 'Sources/Pod/main.swift' ! -path 'Sources/JSRunner/main.swift' | sort)
+COMMON_SOURCES := $(shell find Sources -name '*.swift' ! -path 'Sources/JSRunner/main.swift' ! -path 'Sources/Pod/main.swift' | sort)
 JSRUNNER_MAIN := Sources/JSRunner/main.swift
 POD_MAIN := Sources/Pod/main.swift
 TEST_SOURCES := $(shell find Tests -name '*.swift' | sort)
@@ -15,17 +14,17 @@ jsrunner: $(JSRUNNER_BIN)
 
 pod: $(POD_BIN)
 
-$(JSRUNNER_BIN): $(SWIFT_COMMON_JSRUNNER) $(JSRUNNER_MAIN)
+$(JSRUNNER_BIN): $(COMMON_SOURCES) $(JSRUNNER_MAIN)
 	@mkdir -p $(BUILD_DIR)
-	swiftc $(JSRUNNER_MAIN) $(SWIFT_COMMON_JSRUNNER) -o $@ -framework JavaScriptCore
+	@swiftc $(JSRUNNER_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore
 
-$(POD_BIN): $(SWIFT_COMMON_POD) $(POD_MAIN)
+$(POD_BIN): $(COMMON_SOURCES) $(POD_MAIN)
 	@mkdir -p $(BUILD_DIR)
-	swiftc $(POD_MAIN) $(SWIFT_COMMON_POD) -o $@ -framework JavaScriptCore
+	@swiftc $(POD_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore
 
-$(TEST_BIN): $(SWIFT_COMMON_JSRUNNER) $(TEST_SOURCES)
+$(TEST_BIN): $(COMMON_SOURCES) $(TEST_SOURCES)
 	@mkdir -p $(BUILD_DIR)
-	swiftc $(TEST_SOURCES) $(SWIFT_COMMON_JSRUNNER) -o $@ -framework JavaScriptCore
+	@swiftc $(TEST_SOURCES) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore
 
 test: $(TEST_BIN)
 	@$(TEST_BIN)
@@ -35,7 +34,7 @@ jsrunner-examples: $(JSRUNNER_BIN)
 	@$(JSRUNNER_BIN) Examples/JSRunner/async_example.js
 
 pods-examples: $(POD_BIN)
-	@$(POD_BIN) Examples/Pods/Windows
+	@$(POD_BIN)
 
 clean:
-	rm -rf $(BUILD_DIR)
+	@rm -rf $(BUILD_DIR)

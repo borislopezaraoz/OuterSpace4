@@ -1,5 +1,5 @@
 # Build targets for JSRunner and Pod binaries and their examples.
-COMMON_SOURCES := $(shell find Sources -name '*.swift' ! -path 'Sources/JSRunner/main.swift' ! -path 'Sources/Pod/main.swift' | sort)
+COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '*/main.swift' | sort)
 JSRUNNER_MAIN := Sources/JSRunner/main.swift
 POD_MAIN := Sources/Pod/main.swift
 TEST_SOURCES := $(shell find Tests -name '*.swift' | sort)

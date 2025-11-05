@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 
 @MainActor
-public final class HUD: NSObject, NSWindowDelegate {
+public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     public struct Configuration {
         public var htmlURL: URL
         public var transparency: CGFloat = 0.95
@@ -20,6 +20,7 @@ public final class HUD: NSObject, NSWindowDelegate {
     private let window: Window
     private let webView: WKWebView
     private let configuration: Configuration
+    private let logger = LoggerService()
 
     public init(configuration: Configuration) {
         self.configuration = configuration
@@ -56,8 +57,8 @@ public final class HUD: NSObject, NSWindowDelegate {
         content.addSubview(webView)
 
         super.init()
-
         window.delegate = self
+        webView.navigationDelegate = self
         setTransparency(configuration.transparency)
         loadHTML(at: configuration.htmlURL)
     }
@@ -105,5 +106,19 @@ public final class HUD: NSObject, NSWindowDelegate {
 
     public func windowDidResignKey(_ notification: Notification) {
         hide()
+    }
+
+    // MARK: - WKNavigationDelegate
+
+    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        logger.log(level: .info, message: "HUD loaded HTML")
+    }
+
+    public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        logger.log(level: .error, message: "HUD failed navigation: \(error.localizedDescription)")
+    }
+
+    public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        logger.log(level: .error, message: "HUD provisional failure: \(error.localizedDescription)")
     }
 }

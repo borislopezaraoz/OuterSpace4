@@ -38,12 +38,12 @@ clean:
 
 $(JSRUNNER_BIN): $(COMMON_SOURCES) $(JSRUNNER_MAIN)
 	@mkdir -p $(BUILD_DIR)
-	@swiftc $(JSRUNNER_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore
+	@swiftc $(JSRUNNER_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore -framework AppKit -framework WebKit
 
 $(POD_BIN): $(COMMON_SOURCES) $(POD_MAIN)
 	@mkdir -p $(BUILD_DIR)
-	@swiftc $(POD_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore
+	@swiftc $(POD_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore -framework AppKit -framework WebKit
 
 $(TEST_BIN): $(COMMON_SOURCES) $(TEST_SOURCES)
 	@mkdir -p $(BUILD_DIR)
-	@swiftc $(TEST_SOURCES) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore
+	@swiftc $(TEST_SOURCES) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore -framework AppKit -framework WebKit

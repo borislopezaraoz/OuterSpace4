@@ -1,0 +1,109 @@
+import AppKit
+import WebKit
+
+@MainActor
+public final class HUD: NSObject, NSWindowDelegate {
+    public struct Configuration {
+        public var htmlURL: URL
+        public var transparency: CGFloat = 0.95
+
+        public init(htmlURL: URL) {
+            self.htmlURL = htmlURL
+        }
+    }
+
+    private final class Window: NSWindow {
+        override var canBecomeKey: Bool { true }
+        override var canBecomeMain: Bool { true }
+    }
+
+    private let window: Window
+    private let webView: WKWebView
+    private let configuration: Configuration
+
+    public init(configuration: Configuration) {
+        self.configuration = configuration
+
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        let frame: NSRect
+        if let screen = screen {
+            let width = screen.frame.width / 2
+            let height = screen.frame.height / 2
+            let originX = screen.frame.midX - width / 2
+            let originY = screen.frame.midY - height / 2
+            frame = NSRect(x: originX, y: originY, width: width, height: height)
+        } else {
+            frame = NSRect(x: 0, y: 0, width: 600, height: 400)
+        }
+
+        window = Window(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.backgroundColor = .clear
+        window.isOpaque = false
+        window.level = .floating
+        window.hasShadow = true
+        window.ignoresMouseEvents = false
+        window.collectionBehavior = [.transient, .fullScreenAuxiliary]
+
+        let content = NSView(frame: frame)
+        content.wantsLayer = true
+        content.layer?.cornerRadius = 12
+        content.layer?.masksToBounds = true
+        window.contentView = content
+
+        webView = WKWebView(frame: content.bounds)
+        webView.autoresizingMask = [.width, .height]
+        content.addSubview(webView)
+
+        super.init()
+
+        window.delegate = self
+        setTransparency(configuration.transparency)
+        loadHTML(at: configuration.htmlURL)
+    }
+
+    public convenience init(htmlURL: URL) {
+        self.init(configuration: Configuration(htmlURL: htmlURL))
+    }
+
+    private func loadHTML(at url: URL) {
+        let access = url.deletingLastPathComponent()
+        webView.loadFileURL(url, allowingReadAccessTo: access)
+    }
+
+    public func show() {
+        window.orderFrontRegardless()
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    public func hide() {
+        window.orderOut(nil)
+    }
+
+    public func resize(to size: CGSize) {
+        var frame = window.frame
+        frame.size = NSSize(width: size.width, height: size.height)
+        window.setFrame(frame, display: true, animate: true)
+    }
+
+    public func move(to origin: CGPoint) {
+        var frame = window.frame
+        frame.origin = NSPoint(x: origin.x, y: origin.y)
+        window.setFrame(frame, display: true, animate: true)
+    }
+
+    public func setTransparency(_ alpha: CGFloat) {
+        window.alphaValue = alpha
+    }
+
+    public var isVisible: Bool {
+        window.isVisible
+    }
+
+    // MARK: - NSWindowDelegate
+
+    public func windowDidResignKey(_ notification: Notification) {
+        hide()
+    }
+}

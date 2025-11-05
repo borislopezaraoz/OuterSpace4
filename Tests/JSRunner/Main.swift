@@ -14,6 +14,10 @@ private let podTests: [(String, () throws -> Void)] = [
     ("pod handles messages", runPodTests)
 ]
 
+private let hudTests: [(String, () throws -> Void)] = [
+    ("hud show/hide", runHUDTests)
+]
+
 @main
 struct TestMain {
     static func main() {
@@ -24,6 +28,9 @@ struct TestMain {
 
         print("\n== Pod Tests ==")
         failures += runSuite(podTests)
+
+        print("\n== HUD Tests ==")
+        failures += runSuite(hudTests)
 
         if failures > 0 {
             exit(1)

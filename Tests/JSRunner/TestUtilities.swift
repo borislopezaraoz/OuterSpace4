@@ -1,3 +1,4 @@
+import Foundation
 import JavaScriptCore
 
 func awaitPromise(_ promise: JSValue?, timeout: TimeInterval = 2.0) throws -> JSValue? {
@@ -36,4 +37,11 @@ func awaitPromise(_ promise: JSValue?, timeout: TimeInterval = 2.0) throws -> JS
 struct TestFailure: Error, CustomStringConvertible {
     let message: String
     var description: String { message }
+}
+
+func spinRunLoop(for interval: TimeInterval) {
+    let deadline = Date().addingTimeInterval(interval)
+    while Date() < deadline {
+        RunLoop.current.run(mode: .default, before: deadline)
+    }
 }

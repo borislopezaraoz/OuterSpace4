@@ -7,5 +7,5 @@
         * default size = quarter screen (half width, half height), centered
         * exposes: `init(htmlURL)`, `show()`, `hide()`, `resize`, `move`, `setTransparency`
   - [x] Load provided HTML file into the HUD’s web view
-  - [x] Tests covering window configuration + behavior
+  - [ ] Tests covering window configuration + behavior (manual for now)
   - [x] Examples demonstrating HUD usage (independent app)

@@ -1,4 +1,6 @@
 BUILD_DIR      := build
+HUD_MAIN       := Sources/HUD/main.swift
+HUD_BIN        := $(BUILD_DIR)/hud
 COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '*/main.swift' | sort)
 JSRUNNER_MAIN  := Sources/JSRunner/main.swift
 JSRUNNER_BIN   := $(BUILD_DIR)/jsrunner
@@ -9,13 +11,16 @@ TEST_BIN       := $(BUILD_DIR)/tests
 
 # USER FACING TARGETS
 
-.PHONY: jsrunner pod test jsrunner-examples pods-examples clean
+.PHONY: jsrunner pod hud test jsrunner-examples pods-examples hud-examples clean
 
 # Build the JSRunner command-line tool
 jsrunner: $(JSRUNNER_BIN)
 
 # Build the Pod runner
 pod: $(POD_BIN)
+
+# Build the HUD runner
+hud: $(HUD_BIN)
 
 # Build and run the full Swift test suite
 test: $(TEST_BIN)
@@ -29,6 +34,10 @@ jsrunner-examples: $(JSRUNNER_BIN)
 # Run the Windows pod example
 pods-examples: $(POD_BIN)
 	@$(POD_BIN) Examples/Pods/Windows
+
+# Run the sample HUD example
+hud-examples: $(HUD_BIN)
+	@$(HUD_BIN)
 
 # Remove all build artefacts
 clean:
@@ -44,6 +53,10 @@ $(POD_BIN): $(COMMON_SOURCES) $(POD_MAIN)
 	@mkdir -p $(BUILD_DIR)
 	@swiftc $(POD_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore -framework AppKit -framework WebKit
 
+$(HUD_BIN): $(COMMON_SOURCES) $(HUD_MAIN)
+	@mkdir -p $(BUILD_DIR)
+	@swiftc $(HUD_MAIN) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore -framework AppKit -framework WebKit
+
 $(TEST_BIN): $(COMMON_SOURCES) $(TEST_SOURCES)
 	@mkdir -p $(BUILD_DIR)
-	@swiftc $(TEST_SOURCES) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore -framework AppKit -framework WebKit
+	@swiftc -parse-as-library $(TEST_SOURCES) $(COMMON_SOURCES) -o $@ -framework JavaScriptCore -framework AppKit -framework WebKit

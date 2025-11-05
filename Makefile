@@ -1,11 +1,20 @@
-# User-facing targets -------------------------------------------------------
+BUILD_DIR      := build
+COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '*/main.swift' | sort)
+JSRUNNER_MAIN  := Sources/JSRunner/main.swift
+JSRUNNER_BIN   := $(BUILD_DIR)/jsrunner
+POD_MAIN       := Sources/Pod/main.swift
+POD_BIN        := $(BUILD_DIR)/pod-runner
+TEST_SOURCES   := $(shell find Tests -type f -name '*.swift' | sort)
+TEST_BIN       := $(BUILD_DIR)/tests
+
+# USER FACING TARGETS
 
 .PHONY: jsrunner pod test jsrunner-examples pods-examples clean
 
 # Build the JSRunner command-line tool
 jsrunner: $(JSRUNNER_BIN)
 
-# Build the Pod runner (loads a pod directory and executes it)
+# Build the Pod runner
 pod: $(POD_BIN)
 
 # Build and run the full Swift test suite
@@ -17,7 +26,7 @@ jsrunner-examples: $(JSRUNNER_BIN)
 	@$(JSRUNNER_BIN) Examples/JSRunner/sync_example.js
 	@$(JSRUNNER_BIN) Examples/JSRunner/async_example.js
 
-# Run the Windows pod example (requires the aerospace CLI)
+# Run the Windows pod example
 pods-examples: $(POD_BIN)
 	@$(POD_BIN) Examples/Pods/Windows
 
@@ -25,16 +34,7 @@ pods-examples: $(POD_BIN)
 clean:
 	@rm -rf $(BUILD_DIR)
 
-# Implementation details ----------------------------------------------------
-
-BUILD_DIR      := build
-JSRUNNER_MAIN  := Sources/JSRunner/main.swift
-POD_MAIN       := Sources/Pod/main.swift
-COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '$(JSRUNNER_MAIN)' ! -path '$(POD_MAIN)' | sort)
-TEST_SOURCES   := $(shell find Tests -type f -name '*.swift' | sort)
-JSRUNNER_BIN   := $(BUILD_DIR)/jsrunner
-POD_BIN        := $(BUILD_DIR)/pod-runner
-TEST_BIN       := $(BUILD_DIR)/tests
+# INTERNAL TARGETS
 
 $(JSRUNNER_BIN): $(COMMON_SOURCES) $(JSRUNNER_MAIN)
 	@mkdir -p $(BUILD_DIR)

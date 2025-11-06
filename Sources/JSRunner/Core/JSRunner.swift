@@ -86,4 +86,16 @@ public final class JSRunner {
 
         return value.isUndefined ? nil : value
     }
+
+    /// Builds a runner preloaded with the default adapter set used by pods and the CLI.
+    public static func makeStandardRunner() throws -> JSRunner {
+        let runner = try JSRunner()
+        runner.register([
+            LoggerAdapter(service: LoggerService()),
+            CommandRunnerAdapter(),
+            TemplateAdapter(service: TemplateService()),
+            AsyncTemplateAdapter()
+        ])
+        return runner
+    }
 }

@@ -18,26 +18,12 @@ guard args.count == 2 else {
 let scriptURL = URL(fileURLWithPath: args[1])
 
 do {
-    let runner = try makeRunner()
+    let runner = try JSRunner.makeStandardRunner()
     let result = try runner.evaluateScript(at: scriptURL)
     handleResult(result, in: runner.jsContext)
 } catch {
     fputs("\(error)\n", stderr)
     exit(1)
-}
-
-// MARK: - Runner setup
-
-/// Builds the JSRunner with all default adapters.
-private func makeRunner() throws -> JSRunner {
-    let runner = try JSRunner()
-    runner.register([
-        LoggerAdapter(service: LoggerService()),
-        CommandRunnerAdapter(),
-        TemplateAdapter(service: TemplateService()),
-        AsyncTemplateAdapter()
-    ])
-    return runner
 }
 
 // MARK: - Result handling

@@ -43,7 +43,7 @@ public final class Pod {
             throw PodError.missingScript(scriptURL)
         }
 
-        runner = try Pod.makeRunner()
+        runner = try JSRunner.makeStandardRunner()
         _ = try runner.evaluateScript(at: scriptURL)
 
         guard let handle = runner.jsContext.objectForKeyedSubscript("handle"),
@@ -137,15 +137,4 @@ public final class Pod {
         return true
     }
 
-    /// Constructs a `JSRunner` with all default pod adapters.
-    private static func makeRunner() throws -> JSRunner {
-        let runner = try JSRunner()
-        runner.register([
-            LoggerAdapter(service: LoggerService()),
-            CommandRunnerAdapter(),
-            TemplateAdapter(service: TemplateService()),
-            AsyncTemplateAdapter()
-        ])
-        return runner
-    }
 }

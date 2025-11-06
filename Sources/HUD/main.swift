@@ -10,16 +10,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let base = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let html = base.appendingPathComponent("Examples/HUD/sample.html")
-        do {
-            hud = try HUD(htmlURL: html)
-            hud?.show()
+        hud = HUD(htmlURL: html)
+        hud?.show()
+        // Delay message until WebKit finishes loading.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak hud] in
             hud?.send([
                 "title": "Message from Swift",
                 "body": "Rendered by the embedded webpage."
             ])
-        } catch {
-            print("HUD failed: \(error)")
-            NSApp.terminate(nil)
         }
     }
 

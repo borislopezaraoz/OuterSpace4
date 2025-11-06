@@ -77,12 +77,12 @@ Pods look for any `*.html` files in their home directory when they start. Each H
 Standalone HUDs (or the HUDs loaded by a pod) can now receive structured messages from Swift:
 
 ```swift
-let hud = try HUD(htmlURL: html)
+let hud = HUD(htmlURL: html)
 hud.show()
 hud.send(["title": "Message from Swift", "body": "Rendered by the webpage"])
 ```
 
-The HTML stack is required to expose `window.handleHUDMessage(message)`. HUD construction fails immediately when the handler is missing, so delivery can assume it always exists. Messages arrive as JavaScript objects converted from the Swift dictionaries you send.
+The HTML stack is expected to expose `window.handleHUDMessage(message)`. If it is missing the message send fails and is logged from Swift. Messages arrive as JavaScript objects converted from the Swift dictionaries you send.
 
 ## Create your own adapter
 

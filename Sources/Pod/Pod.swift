@@ -117,12 +117,8 @@ public final class Pod {
     private func createHUD(at url: URL) -> HUD? {
         var created: HUD?
         let work = {
-            do {
-                created = try HUD(htmlURL: url)
-                created?.hide()
-            } catch {
-                self.logger.log(level: .error, message: "Failed to load HUD: \(error.localizedDescription)")
-            }
+            created = HUD(htmlURL: url)
+            created?.hide()
         }
 
         if Thread.isMainThread {

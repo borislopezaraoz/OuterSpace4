@@ -1,15 +1,12 @@
 import Foundation
 
 func runPodTests() throws {
-    var result: Result<Void, Error> = .failure(TestFailure(message: "Pod tests did not run"))
-    let group = DispatchGroup()
-    group.enter()
+    let base = URL(fileURLWithPath: #file)
+        .deletingLastPathComponent()
 
+    var result: Result<Void, Error>? = nil
     DispatchQueue.main.async {
         do {
-            let base = URL(fileURLWithPath: #file)
-                .deletingLastPathComponent()
-
             let greeterPod = try Pod(homeURL: base.appendingPathComponent("Fixtures/Greeter"))
             let response = try greeterPod.send(["name": "Earth"])
             guard response?["reply"] as? String == "hi Earth",
@@ -27,9 +24,16 @@ func runPodTests() throws {
         } catch {
             result = .failure(error)
         }
-        group.leave()
     }
 
-    group.wait()
-    try result.get()
+    let deadline = Date().addingTimeInterval(2)
+    while result == nil && Date() < deadline {
+        spinRunLoop(for: 0.05)
+    }
+
+    guard let outcome = result else {
+        throw TestFailure(message: "Pod tests timed out")
+    }
+
+    try outcome.get()
 }

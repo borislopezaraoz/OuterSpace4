@@ -18,8 +18,11 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
   - `TemplateService.swift` – tiny synchronous demonstration service.
   - `AsyncProcessorService.swift` – simple async example used by `AsyncTemplateAdapter`.
 - `Sources/JSRunner/main.swift` – CLI entry point that registers adapters and runs a script file.
-- `Tests/JSRunner` – executable examples (double as documentation) split per adapter.
-- `Tests/Pod` – pod-specific tests.
+- `Sources/Pod/` – pod runtime that keeps a JavaScript context alive and preloads HUDs.
+- `Sources/HUD/` – reusable overlay window component plus a sample runner.
+- `Sources/Services/` – shared Swift services used by adapters and pods.
+- `Tests/main.swift` – lightweight harness that executes JSRunner and pod tests.
+- `Tests/TestUtilities.swift` – helpers for the manual tests.
 - `Examples/JSRunner` – ready-to-run JavaScript snippets (`sync_example.js`, `async_example.js`).
 - `Examples/Pods` – sample pods (`Greeter`, `Windows`).
 - `Makefile` – helper commands for building, testing, and running.
@@ -27,17 +30,18 @@ Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes 
 ## Quick start
 
 ```sh
-# Build the CLI binary in ./build
+# Build binaries
 make jsrunner
+make pod
+make hud
 
-# Run the bundled examples
+# Run bundled examples
 make jsrunner-examples
-
-# Execute the documented examples
-make test
-
-# Run pod examples
 make pods-examples
+make hud-examples
+
+# Execute the manual test harness
+make test
 ```
 
 The CLI exposes, by default:
@@ -66,6 +70,10 @@ async function run() {
 run();
 ```
 
+## Pods and HUDs
+
+Pods look for any `*.html` files in their home directory when they start. Each HTML file produces a hidden HUD window that can later be shown from the pod script. The `Examples/Pods/Windows` pod demonstrates this discovery behaviour.
+
 ## Create your own adapter
 
 Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. To add a new bridge:
@@ -79,13 +87,13 @@ Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. T
    let runner = try JSRunner()
    runner.register([
        LoggerAdapter(service: LoggerService()),
-       CommandRunnerAdapter(service: CommandRunnerService()),
+       CommandRunnerAdapter(),
        TemplateAdapter(service: TemplateService()),
        AsyncTemplateAdapter(),
        MyNewAdapter()
    ])
    ```
-6. Add a tiny example to `Tests/JSRunnerExamples.swift` so future readers understand how the adapter is meant to be used.
+6. Extend the manual test harness in `Tests/main.swift` so future readers understand how the adapter is meant to be used.
 
 > **Tip:** Keep adapters focused—one Swift “service” per adapter. That way developers can glance at the folder and immediately see what JavaScript globals exist.
 

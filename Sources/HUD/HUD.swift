@@ -1,3 +1,6 @@
+// HUD.swift
+// Defines the floating WebKit window used by pods and standalone utilities.
+
 import AppKit
 import WebKit
 
@@ -22,6 +25,7 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     private let configuration: Configuration
     private let logger = LoggerService()
 
+    /// Configures the backing window and kicks off the HTML load.
     public init(configuration: Configuration) {
         self.configuration = configuration
 
@@ -63,37 +67,44 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         loadHTML(at: configuration.htmlURL)
     }
 
+    /// Convenience initializer for a single HTML file.
     public convenience init(htmlURL: URL) {
         self.init(configuration: Configuration(htmlURL: htmlURL))
     }
 
+    /// Loads the HTML file into the embedded WebKit view.
     private func loadHTML(at url: URL) {
         let access = url.deletingLastPathComponent()
         webView.loadFileURL(url, allowingReadAccessTo: access)
     }
 
+    /// Presents the HUD above other apps.
     public func show() {
         window.orderFrontRegardless()
         NSApplication.shared.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// Hides the HUD window.
     public func hide() {
         window.orderOut(nil)
     }
 
+    /// Animates the HUD to a new size.
     public func resize(to size: CGSize) {
         var frame = window.frame
         frame.size = NSSize(width: size.width, height: size.height)
         window.setFrame(frame, display: true, animate: true)
     }
 
+    /// Animates the HUD to a new origin.
     public func move(to origin: CGPoint) {
         var frame = window.frame
         frame.origin = NSPoint(x: origin.x, y: origin.y)
         window.setFrame(frame, display: true, animate: true)
     }
 
+    /// Updates the window transparency used for the HUD.
     public func setTransparency(_ alpha: CGFloat) {
         window.alphaValue = alpha
     }
@@ -104,12 +115,14 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
 
     // MARK: - NSWindowDelegate
 
+    /// Hide the HUD whenever it loses key status.
     public func windowDidResignKey(_ notification: Notification) {
         hide()
     }
 
     // MARK: - WKNavigationDelegate
 
+    /// Report successful loads for debugging.
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         logger.log(level: .info, message: "HUD loaded HTML")
     }

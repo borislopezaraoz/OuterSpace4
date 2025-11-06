@@ -1,3 +1,6 @@
+// LoggerService.swift
+// Centralized logger for emitting timestamped messages across the toolkit.
+
 import Foundation
 
 /// Formats log entries with timestamp, severity symbol, and message.
@@ -32,6 +35,7 @@ public final class LoggerService {
         self.formatter = dateFormatter
     }
 
+    /// Writes a formatted log entry using the configured writer.
     public func log(level: Level, message: String) {
         let timestamp = formatter.string(from: clock())
         writer("\(timestamp) \(level.symbol) [\(level.rawValue)] \(message)")

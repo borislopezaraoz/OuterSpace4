@@ -1,10 +1,11 @@
 import Foundation
 
+/// Validates that pods can send and receive messages using the test fixtures.
 func runPodTests() throws {
     let base = URL(fileURLWithPath: #file)
         .deletingLastPathComponent()
 
-    var result: Result<Void, Error>? = nil
+    var result: Result<Void, Error>?
     DispatchQueue.main.async {
         do {
             let greeterPod = try Pod(homeURL: base.appendingPathComponent("Fixtures/Greeter"))

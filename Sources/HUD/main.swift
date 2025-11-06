@@ -1,8 +1,12 @@
+// main.swift (HUD Sample)
+// Lightweight demo app that spawns a single HUD window for manual testing.
+
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var hud: HUD?
 
+    /// Create and show the sample HUD when the app boots.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let base = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let html = base.appendingPathComponent("Examples/HUD/sample.html")
@@ -10,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hud?.show()
     }
 
+    /// Ensure the HUD hides when the app terminates.
     func applicationWillTerminate(_ notification: Notification) {
         hud?.hide()
     }

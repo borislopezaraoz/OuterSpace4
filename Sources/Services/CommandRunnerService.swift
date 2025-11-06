@@ -1,3 +1,6 @@
+// CommandRunnerService.swift
+// Executes shell commands and surfaces their output/errors to Swift callers.
+
 import Foundation
 
 /// Runs shell commands using `/bin/sh -c <command>` and captures combined output.
@@ -35,6 +38,7 @@ public enum CommandRunnerError: Error, CustomStringConvertible {
 public final class CommandRunnerService: CommandExecuting {
     public init() {}
 
+    /// Executes the given shell command and returns its combined stdout/stderr output.
     public func run(_ command: String) throws -> CommandRunnerResult {
         let task = Process()
         task.launchPath = "/bin/sh"

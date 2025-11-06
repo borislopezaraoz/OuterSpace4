@@ -1,3 +1,6 @@
+// JavaScriptAdapter.swift
+// Defines the minimal protocol used by Swift modules that bridge into JS contexts.
+
 import JavaScriptCore
 
 /// Protocol adopted by every Swift-to-JavaScript bridge.

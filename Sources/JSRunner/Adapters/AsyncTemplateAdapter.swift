@@ -1,3 +1,6 @@
+// AsyncTemplateAdapter.swift
+// Exposes asynchronous Swift processing as a promise-friendly API inside JavaScript.
+
 import Foundation
 import JavaScriptCore
 
@@ -44,6 +47,7 @@ private final class AsyncTemplateAPI: NSObject, AsyncTemplateAPIExports {
         self.service = service
     }
 
+    /// Processes a string via the Swift service and resolves with the result.
     func process(_ input: String) -> JSValue {
         PromiseFactory.make(in: context) { resolve, reject in
             self.queue.async {

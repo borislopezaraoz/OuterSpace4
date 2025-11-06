@@ -1,6 +1,10 @@
+// TestUtilities.swift
+// Shared helpers for the lightweight test harness (promise waiting, run-loop spinning).
+
 import Foundation
 import JavaScriptCore
 
+/// Waits for a JS promise to resolve or throws if it rejects/times out.
 func awaitPromise(_ promise: JSValue?, timeout: TimeInterval = 2.0) throws -> JSValue? {
     guard let promise = promise else { return nil }
 
@@ -34,11 +38,13 @@ func awaitPromise(_ promise: JSValue?, timeout: TimeInterval = 2.0) throws -> JS
     return value
 }
 
+/// Convenience error type used by the manual tests.
 struct TestFailure: Error, CustomStringConvertible {
     let message: String
     var description: String { message }
 }
 
+/// Keeps the main run loop active for the specified interval.
 func spinRunLoop(for interval: TimeInterval) {
     let deadline = Date().addingTimeInterval(interval)
     while Date() < deadline {

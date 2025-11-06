@@ -1,3 +1,6 @@
+// Pod.swift
+// Loads a pod script, manages its JavaScript context, and preloads associated HUD overlays.
+
 import Foundation
 import AppKit
 import JavaScriptCore
@@ -30,6 +33,7 @@ public final class Pod {
     private let handleFunction: JSValue
     private var huds: [String: HUD] = [:]
 
+    /// Loads `pod.js` from the given directory and wires up adapters/HUDs.
     public init(homeURL: URL) throws {
         self.homeURL = homeURL
 
@@ -51,6 +55,7 @@ public final class Pod {
     }
 
     /// Sends a message to the pod and returns the JSON result.
+    /// Sends a JSON message into the pod and returns the JSON response if available.
     @discardableResult
     public func send(_ message: [String: Any]) throws -> [String: Any]? {
         guard let jsMessage = JSValue(object: message, in: runner.jsContext) else {
@@ -82,10 +87,12 @@ public final class Pod {
         return dictionary
     }
 
+    /// Returns the sorted list of discovered HUD names.
     public var hudNames: [String] {
         Array(huds.keys).sorted()
     }
 
+    /// Scans the pod directory for HTML files and preloads hidden HUD instances.
     private func discoverHUDs() {
         guard
             let enumerator = FileManager.default.enumerator(
@@ -105,6 +112,7 @@ public final class Pod {
         }
     }
 
+    /// Builds a HUD from the supplied HTML file on the main actor.
     private func createHUD(at url: URL) -> HUD? {
         var created: HUD?
         let work = {
@@ -120,6 +128,7 @@ public final class Pod {
         return created
     }
 
+    /// Determines whether the JSValue appears to be a promise.
     private func isPromise(_ value: JSValue) -> Bool {
         guard value.isObject,
               let then = value.objectForKeyedSubscript("then"),
@@ -127,6 +136,7 @@ public final class Pod {
         return true
     }
 
+    /// Constructs a `JSRunner` with all default pod adapters.
     private static func makeRunner() throws -> JSRunner {
         let runner = try JSRunner()
         runner.register([

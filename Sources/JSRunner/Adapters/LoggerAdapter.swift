@@ -1,3 +1,6 @@
+// LoggerAdapter.swift
+// Routes JavaScript logging calls into LoggerService for uniform output.
+
 import Foundation
 import JavaScriptCore
 

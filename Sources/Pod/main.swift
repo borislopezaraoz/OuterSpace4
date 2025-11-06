@@ -1,3 +1,6 @@
+// main.swift (Pod Runner)
+// Launches an AppKit application that boots a pod and preloads its HUDs.
+
 import Foundation
 import AppKit
 
@@ -5,6 +8,7 @@ final class PodApp: NSObject, NSApplicationDelegate {
     private var pod: Pod?
     private let logger = LoggerService()
 
+    /// Bootstraps the pod and reports discovered HUDs.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
         let homeURL: URL
@@ -25,6 +29,7 @@ final class PodApp: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Close the helper app once all HUD windows are gone.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }

@@ -1,3 +1,6 @@
+// CommandRunnerAdapter.swift
+// Bridges shell command execution into the JavaScript runtime with convenience helpers.
+
 import Foundation
 import JavaScriptCore
 
@@ -42,6 +45,7 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
         self.queue = queue
     }
 
+    /// Runs a shell command and resolves with output and exit code.
     func run(_ command: String) -> JSValue {
         execute(command) { result in
             [
@@ -51,6 +55,7 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
         }
     }
 
+    /// Runs a shell command that returns JSON, resolving with the parsed object.
     func json(_ command: String) -> JSValue {
         execute(command) { result in
             guard let data = result.output.data(using: .utf8),
@@ -61,6 +66,7 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
         }
     }
 
+    /// Runs a shell command whose output should be an integer.
     func int(_ command: String) -> JSValue {
         execute(command) { result in
             let trimmed = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -68,6 +74,7 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
         }
     }
 
+        /// Runs a shell command on a background queue and resolves a JS promise with the transformed output.
     private func execute(_ command: String,
                          transform: @escaping (CommandRunnerResult) -> Any) -> JSValue {
         PromiseFactory.make(in: context) { resolve, _ in

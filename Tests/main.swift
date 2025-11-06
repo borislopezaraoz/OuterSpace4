@@ -1,3 +1,6 @@
+// main.swift (Test Harness)
+// Minimal entry point that runs the suite of manual Swift integration tests.
+
 import Foundation
 
 @main
@@ -16,6 +19,7 @@ struct TestMain {
         ("pod handles messages", runPodTests)
     ]
 
+    /// Runs each test suite and exits with a non-zero status on failure.
     static func main() {
         var failures = 0
 
@@ -31,6 +35,7 @@ struct TestMain {
     }
 
     @discardableResult
+    /// Executes a group of tests and prints pass/fail markers.
     private static func runSuite(_ tests: [(String, () throws -> Void)]) -> Int {
         var failures = 0
         for (name, test) in tests {

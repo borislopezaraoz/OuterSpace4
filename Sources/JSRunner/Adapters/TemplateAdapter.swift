@@ -1,3 +1,6 @@
+// TemplateAdapter.swift
+// Sample synchronous adapter showing how to expose Swift services to JavaScript.
+
 import Foundation
 import JavaScriptCore
 

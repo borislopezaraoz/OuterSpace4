@@ -28,6 +28,7 @@ do {
 
 // MARK: - Runner setup
 
+/// Builds the JSRunner with all default adapters.
 private func makeRunner() throws -> JSRunner {
     let runner = try JSRunner()
     runner.register([
@@ -56,6 +57,7 @@ private func handleResult(_ value: JSValue?, in context: JSContext) {
 }
 
 /// Detects if the value behaves like a Promise.
+/// Checks whether a JSValue looks promise-like.
 private func findPromise(in value: JSValue) -> JSValue? {
     guard value.isObject,
           let then = value.objectForKeyedSubscript("then"),
@@ -64,6 +66,7 @@ private func findPromise(in value: JSValue) -> JSValue? {
 }
 
 /// Produces a human-readable description of a JS value.
+/// Converts returned JS values into printable Swift descriptions.
 private func describe(_ value: JSValue) -> String {
     if let object = value.toObject(),
        let data = try? JSONSerialization.data(withJSONObject: object,

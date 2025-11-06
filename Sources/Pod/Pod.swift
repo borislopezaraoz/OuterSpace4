@@ -87,7 +87,14 @@ public final class Pod {
     }
 
     private func discoverHUDs() {
-        guard let enumerator = FileManager.default.enumerator(at: homeURL, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return }
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: homeURL,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            )
+        else { return }
+
         for case let url as URL in enumerator {
             guard url.pathExtension.lowercased() == "html" else { continue }
             let name = url.deletingPathExtension().lastPathComponent.lowercased()
@@ -100,7 +107,11 @@ public final class Pod {
 
     private func createHUD(at url: URL) -> HUD? {
         var created: HUD?
-        let work = { created = HUD(htmlURL: url); created?.hide() }
+        let work = {
+            created = HUD(htmlURL: url)
+            created?.hide()
+        }
+
         if Thread.isMainThread {
             work()
         } else {

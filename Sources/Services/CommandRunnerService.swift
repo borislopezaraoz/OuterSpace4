@@ -53,8 +53,10 @@ public final class CommandRunnerService: CommandExecuting {
         task.waitUntilExit()
 
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        let output = String(decoding: data, as: UTF8.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let rawOutput = String(data: data, encoding: .utf8) else {
+            throw CommandRunnerError.launchFailed("Unable to decode command output")
+        }
+        let output = rawOutput.trimmingCharacters(in: .whitespacesAndNewlines)
         let status = task.terminationStatus
 
         if status != 0 {

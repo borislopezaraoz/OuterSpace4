@@ -26,10 +26,10 @@ public final class LoggerService {
                 clock: @escaping () -> Date = Date.init) {
         self.writer = writer
         self.clock = clock
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
-        df.locale = Locale(identifier: "en_US_POSIX")
-        self.formatter = df
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
+        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
+        self.formatter = dateFormatter
     }
 
     public func log(level: Level, message: String) {

@@ -25,7 +25,6 @@ struct TestMain {
         print("\n== Pod Tests ==")
         failures += runSuite(podTests)
 
-
         if failures > 0 {
             exit(1)
         }

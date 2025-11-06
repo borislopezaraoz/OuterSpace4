@@ -115,10 +115,16 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        logger.log(level: .error, message: "HUD failed navigation: \(error.localizedDescription)")
+        let message = "HUD failed navigation: \(error.localizedDescription)"
+        logger.log(level: .error, message: message)
     }
 
-    public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        logger.log(level: .error, message: "HUD provisional failure: \(error.localizedDescription)")
+    public func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
+        let message = "HUD provisional failure: \(error.localizedDescription)"
+        logger.log(level: .error, message: message)
     }
 }

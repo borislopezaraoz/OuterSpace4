@@ -19,6 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 "body": "Rendered by the embedded webpage."
             ])
         }
+        // Terminate the sample app after 1 seconds.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            NSApp.terminate(nil)
+        }
     }
 
     /// Ensure the HUD hides when the app terminates.

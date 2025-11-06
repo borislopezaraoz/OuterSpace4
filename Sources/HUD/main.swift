@@ -10,12 +10,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let base = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let html = base.appendingPathComponent("Examples/HUD/sample.html")
-        hud = HUD(htmlURL: html)
-        hud?.show()
-        hud?.send([
-            "title": "Message from Swift",
-            "body": "Rendered by the embedded webpage."
-        ])
+        do {
+            hud = try HUD(htmlURL: html)
+            hud?.show()
+            hud?.send([
+                "title": "Message from Swift",
+                "body": "Rendered by the embedded webpage."
+            ])
+        } catch {
+            print("HUD failed: \(error)")
+            NSApp.terminate(nil)
+        }
     }
 
     /// Ensure the HUD hides when the app terminates.

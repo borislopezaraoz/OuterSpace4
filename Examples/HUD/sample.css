@@ -1,0 +1,10 @@
+body {
+  font-family: -apple-system, sans-serif;
+  margin: 40px;
+  color: black;
+  background: transparent;
+}
+
+#message {
+  white-space: pre-line;
+}

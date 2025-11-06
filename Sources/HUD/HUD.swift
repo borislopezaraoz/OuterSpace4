@@ -5,30 +5,48 @@ import AppKit
 import Foundation
 import WebKit
 
+private enum HUDConstants {
+    static let requiredHandler = "handleHUDMessage"
+    static let validationMessageName = "hudValidation"
+}
+
 @MainActor
 public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
+
     private enum MessageError: LocalizedError {
         case encodingFailed
-        case handlerEncodingFailed
 
         var errorDescription: String? {
+            "message is not UTF-8 encodable"
+        }
+    }
+
+    public enum HUDError: LocalizedError {
+        case missingMessageHandler(URL)
+        case handlerValidationTimeout(URL)
+
+        public var errorDescription: String? {
             switch self {
-            case .encodingFailed:
-                return "message is not UTF-8 encodable"
-            case .handlerEncodingFailed:
-                return "handler name is not UTF-8 encodable"
+            case .missingMessageHandler(let url):
+                return "HUD requires handleHUDMessage in \(url.path)"
+            case .handlerValidationTimeout(let url):
+                return "HUD timed out verifying handleHUDMessage in \(url.path)"
             }
         }
+    }
+
+    private enum HandlerValidationState {
+        case waiting
+        case available
+        case missing
     }
 
     public struct Configuration {
         public var htmlURL: URL
         public var transparency: CGFloat = 0.95
-        public var messageHandler: String = "handleHUDMessage"
 
-        public init(htmlURL: URL, messageHandler: String = "handleHUDMessage") {
+        public init(htmlURL: URL) {
             self.htmlURL = htmlURL
-            self.messageHandler = messageHandler
         }
     }
 
@@ -39,14 +57,23 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
 
     private let window: Window
     private let webView: WKWebView
+    private let userContentController: WKUserContentController
     private let configuration: Configuration
     private let logger = LoggerService()
     private var isContentLoaded = false
     private var pendingMessages: [[String: Any]] = []
+    private var handlerValidationState: HandlerValidationState = .waiting
 
     /// Configures the backing window and kicks off the HTML load.
-    public init(configuration: Configuration) {
+    public init(configuration: Configuration) throws {
         self.configuration = configuration
+        userContentController = WKUserContentController()
+
+        let validationScript = HUD.makeValidationUserScript()
+        userContentController.addUserScript(validationScript)
+
+        let webConfiguration = WKWebViewConfiguration()
+        webConfiguration.userContentController = userContentController
 
         let screen = NSScreen.main ?? NSScreen.screens.first
         let frame: NSRect
@@ -75,25 +102,28 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         content.layer?.masksToBounds = true
         window.contentView = content
 
-        webView = WKWebView(frame: content.bounds)
+        webView = WKWebView(frame: content.bounds, configuration: webConfiguration)
         webView.autoresizingMask = [.width, .height]
         content.addSubview(webView)
 
         super.init()
+        userContentController.add(self, name: HUDConstants.validationMessageName)
         window.delegate = self
         webView.navigationDelegate = self
         setTransparency(configuration.transparency)
         loadHTML(at: configuration.htmlURL)
+        try waitForHandlerValidation()
     }
 
     /// Convenience initializer for a single HTML file.
-    public convenience init(htmlURL: URL) {
-        self.init(configuration: Configuration(htmlURL: htmlURL))
+    public convenience init(htmlURL: URL) throws {
+        try self.init(configuration: Configuration(htmlURL: htmlURL))
     }
 
     /// Loads the HTML file into the embedded WebKit view.
     private func loadHTML(at url: URL) {
         isContentLoaded = false
+        handlerValidationState = .waiting
         let access = url.deletingLastPathComponent()
         webView.loadFileURL(url, allowingReadAccessTo: access)
     }
@@ -143,6 +173,7 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         if isContentLoaded {
             deliver(message)
         } else {
+            // Hold onto messages until the webpage finishes loading.
             pendingMessages.append(message)
         }
     }
@@ -150,16 +181,12 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     private func deliver(_ message: [String: Any]) {
         do {
             let script = try makeDeliveryScript(for: message)
-            webView.evaluateJavaScript(script) { result, error in
+            // Forward the payload to the preflighted JS handler.
+            webView.evaluateJavaScript(script) { _, error in
                 if let error {
                     self.logger.log(
                         level: .error,
                         message: "HUD message delivery failed: \(error.localizedDescription)"
-                    )
-                } else if let delivered = result as? Bool, delivered == false {
-                    self.logger.log(
-                        level: .warn,
-                        message: "HUD handler \"\(self.configuration.messageHandler)\" is missing in webpage."
                     )
                 }
             }
@@ -175,27 +202,7 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
             throw MessageError.encodingFailed
         }
 
-        let handlerData = try JSONEncoder().encode(configuration.messageHandler)
-        guard let handler = String(data: handlerData, encoding: .utf8) else {
-            throw MessageError.handlerEncodingFailed
-        }
-
-        return """
-        (function () {
-            const handlerName = \(handler);
-            const keys = handlerName.split('.');
-            let target = window;
-            for (const key of keys) {
-                if (target == null) { return false; }
-                target = target[key];
-            }
-            if (typeof target === 'function') {
-                target(\(json));
-                return true;
-            }
-            return false;
-        })();
-        """
+        return "window.\(HUDConstants.requiredHandler)(\(json));"
     }
 
     private func flushPendingMessages() {
@@ -236,5 +243,55 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         isContentLoaded = false
+        handlerValidationState = .waiting
+    }
+
+    private static func makeValidationUserScript() -> WKUserScript {
+        let script = """
+        window.addEventListener('DOMContentLoaded', function () {
+            var available = typeof window.\(HUDConstants.requiredHandler) === 'function';
+            window.webkit.messageHandlers.\(HUDConstants.validationMessageName).postMessage(available);
+        });
+        """
+        return WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+    }
+
+    /// Wait for the validation script to report handler availability.
+    private func waitForHandlerValidation(timeout: TimeInterval = 2.0) throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while handlerValidationState == .waiting && Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+        }
+
+        switch handlerValidationState {
+        case .available:
+            return
+        case .missing:
+            throw HUDError.missingMessageHandler(configuration.htmlURL)
+        case .waiting:
+            throw HUDError.handlerValidationTimeout(configuration.htmlURL)
+        }
+    }
+
+    deinit {
+        let controller = userContentController
+        Task { @MainActor in
+            controller.removeScriptMessageHandler(forName: HUDConstants.validationMessageName)
+        }
+    }
+}
+
+extension HUD: WKScriptMessageHandler {
+    /// Capture validation callbacks from the injected user script.
+    public func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
+        guard message.name == HUDConstants.validationMessageName else { return }
+        if let available = message.body as? Bool, available {
+            handlerValidationState = .available
+        } else {
+            handlerValidationState = .missing
+        }
     }
 }

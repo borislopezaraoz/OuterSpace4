@@ -2,40 +2,11 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <style>
-      body {
-        font-family: -apple-system, sans-serif;
-        margin: 40px;
-        color: black; background: #f0f0f0;
-        background: transparent;
-      }
-      #message {
-        white-space: pre-line;
-      }
-    </style>
+    <link rel="stylesheet" href="sample.css" />
   </head>
   <body>
     <h1>HUD Sample</h1>
     <p id="message">This is a sample HUD overlay.</p>
-    <script>
-      window.handleHUDMessage = function (message) {
-        const target = document.getElementById("message");
-        if (!target) {
-          return;
-        }
-        const { title, body, ...rest } = message || {};
-        const lines = [];
-        if (title) {
-          lines.push(title);
-        }
-        if (body) {
-          lines.push(body);
-        }
-        if (Object.keys(rest).length > 0) {
-          lines.push(JSON.stringify(rest, null, 2));
-        }
-        target.textContent = lines.join("\n") || JSON.stringify(message);
-      };
-    </script>
+    <script src="sample.js"></script>
   </body>
 </html>

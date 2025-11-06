@@ -32,6 +32,7 @@ public final class Pod {
     private let runner: JSRunner
     private let handleFunction: JSValue
     private var huds: [String: HUD] = [:]
+    private let logger = LoggerService()
 
     /// Loads `pod.js` from the given directory and wires up adapters/HUDs.
     public init(homeURL: URL) throws {
@@ -116,8 +117,12 @@ public final class Pod {
     private func createHUD(at url: URL) -> HUD? {
         var created: HUD?
         let work = {
-            created = HUD(htmlURL: url)
-            created?.hide()
+            do {
+                created = try HUD(htmlURL: url)
+                created?.hide()
+            } catch {
+                self.logger.log(level: .error, message: "Failed to load HUD: \(error.localizedDescription)")
+            }
         }
 
         if Thread.isMainThread {

@@ -2,16 +2,33 @@
 // Defines the floating WebKit window used by pods and standalone utilities.
 
 import AppKit
+import Foundation
 import WebKit
 
 @MainActor
 public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
+    private enum MessageError: LocalizedError {
+        case encodingFailed
+        case handlerEncodingFailed
+
+        var errorDescription: String? {
+            switch self {
+            case .encodingFailed:
+                return "message is not UTF-8 encodable"
+            case .handlerEncodingFailed:
+                return "handler name is not UTF-8 encodable"
+            }
+        }
+    }
+
     public struct Configuration {
         public var htmlURL: URL
         public var transparency: CGFloat = 0.95
+        public var messageHandler: String = "handleHUDMessage"
 
-        public init(htmlURL: URL) {
+        public init(htmlURL: URL, messageHandler: String = "handleHUDMessage") {
             self.htmlURL = htmlURL
+            self.messageHandler = messageHandler
         }
     }
 
@@ -24,6 +41,8 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     private let webView: WKWebView
     private let configuration: Configuration
     private let logger = LoggerService()
+    private var isContentLoaded = false
+    private var pendingMessages: [[String: Any]] = []
 
     /// Configures the backing window and kicks off the HTML load.
     public init(configuration: Configuration) {
@@ -74,6 +93,7 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
 
     /// Loads the HTML file into the embedded WebKit view.
     private func loadHTML(at url: URL) {
+        isContentLoaded = false
         let access = url.deletingLastPathComponent()
         webView.loadFileURL(url, allowingReadAccessTo: access)
     }
@@ -113,6 +133,77 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         window.isVisible
     }
 
+    /// Sends a JSON-compatible message to the underlying webpage.
+    public func send(_ message: [String: Any]) {
+        guard JSONSerialization.isValidJSONObject(message) else {
+            logger.log(level: .error, message: "HUD received a non JSON-serializable message.")
+            return
+        }
+
+        if isContentLoaded {
+            deliver(message)
+        } else {
+            pendingMessages.append(message)
+        }
+    }
+
+    private func deliver(_ message: [String: Any]) {
+        do {
+            let script = try makeDeliveryScript(for: message)
+            webView.evaluateJavaScript(script) { result, error in
+                if let error {
+                    self.logger.log(
+                        level: .error,
+                        message: "HUD message delivery failed: \(error.localizedDescription)"
+                    )
+                } else if let delivered = result as? Bool, delivered == false {
+                    self.logger.log(
+                        level: .warn,
+                        message: "HUD handler \"\(self.configuration.messageHandler)\" is missing in webpage."
+                    )
+                }
+            }
+        } catch {
+            logger.log(level: .error, message: "Failed to construct HUD message script: \(error.localizedDescription)")
+            return
+        }
+    }
+
+    private func makeDeliveryScript(for message: [String: Any]) throws -> String {
+        let data = try JSONSerialization.data(withJSONObject: message, options: [])
+        guard let json = String(data: data, encoding: .utf8) else {
+            throw MessageError.encodingFailed
+        }
+
+        let handlerData = try JSONEncoder().encode(configuration.messageHandler)
+        guard let handler = String(data: handlerData, encoding: .utf8) else {
+            throw MessageError.handlerEncodingFailed
+        }
+
+        return """
+        (function () {
+            const handlerName = \(handler);
+            const keys = handlerName.split('.');
+            let target = window;
+            for (const key of keys) {
+                if (target == null) { return false; }
+                target = target[key];
+            }
+            if (typeof target === 'function') {
+                target(\(json));
+                return true;
+            }
+            return false;
+        })();
+        """
+    }
+
+    private func flushPendingMessages() {
+        guard !pendingMessages.isEmpty else { return }
+        pendingMessages.forEach { deliver($0) }
+        pendingMessages.removeAll()
+    }
+
     // MARK: - NSWindowDelegate
 
     /// Hide the HUD whenever it loses key status.
@@ -125,6 +216,8 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     /// Report successful loads for debugging.
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         logger.log(level: .info, message: "HUD loaded HTML")
+        isContentLoaded = true
+        flushPendingMessages()
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -139,5 +232,9 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     ) {
         let message = "HUD provisional failure: \(error.localizedDescription)"
         logger.log(level: .error, message: message)
+    }
+
+    public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        isContentLoaded = false
     }
 }

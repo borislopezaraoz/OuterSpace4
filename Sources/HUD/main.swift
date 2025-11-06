@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let html = base.appendingPathComponent("Examples/HUD/sample.html")
         hud = HUD(htmlURL: html)
         hud?.show()
+        hud?.send([
+            "title": "Message from Swift",
+            "body": "Rendered by the embedded webpage."
+        ])
     }
 
     /// Ensure the HUD hides when the app terminates.

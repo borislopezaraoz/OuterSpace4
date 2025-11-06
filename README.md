@@ -74,6 +74,16 @@ run();
 
 Pods look for any `*.html` files in their home directory when they start. Each HTML file produces a hidden HUD window that can later be shown from the pod script. The `Examples/Pods/Windows` pod demonstrates this discovery behaviour.
 
+Standalone HUDs (or the HUDs loaded by a pod) can now receive structured messages from Swift:
+
+```swift
+let hud = HUD(htmlURL: html)
+hud.show()
+hud.send(["title": "Message from Swift", "body": "Rendered by the webpage"])
+```
+
+By default the HTML must expose a `window.handleHUDMessage(message)` function. The message is delivered as a JavaScript object converted from the Swift dictionary. If you want to use a different handler name, pass it through `HUD.Configuration(htmlURL:messageHandler:)`.
+
 ## Create your own adapter
 
 Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. To add a new bridge:

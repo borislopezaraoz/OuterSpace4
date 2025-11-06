@@ -1,20 +1,35 @@
 import Foundation
 
 func runPodTests() throws {
-    let base = URL(fileURLWithPath: #file)
-        .deletingLastPathComponent()
+    var result: Result<Void, Error> = .failure(TestFailure(message: "Pod tests did not run"))
+    let group = DispatchGroup()
+    group.enter()
 
-    let greeterPod = try Pod(homeURL: base.appendingPathComponent("Fixtures/Greeter"))
+    DispatchQueue.main.async {
+        do {
+            let base = URL(fileURLWithPath: #file)
+                .deletingLastPathComponent()
 
-    let response = try greeterPod.send(["name": "Earth"])
-    guard response?["reply"] as? String == "hi Earth",
-          response?["length"] as? Int == 5 else {
-        throw TestFailure(message: "Unexpected pod response: \(String(describing: response))")
+            let greeterPod = try Pod(homeURL: base.appendingPathComponent("Fixtures/Greeter"))
+            let response = try greeterPod.send(["name": "Earth"])
+            guard response?["reply"] as? String == "hi Earth",
+                  response?["length"] as? Int == 5 else {
+                throw TestFailure(message: "Unexpected pod response: \(String(describing: response))")
+            }
+
+            let asyncPod = try Pod(homeURL: base.appendingPathComponent("Fixtures/Async"))
+            let asyncResponse = try asyncPod.send(["first": "one", "second": "two"])
+            guard asyncResponse?["combined"] as? String == "one-two" else {
+                throw TestFailure(message: "Unexpected async pod response: \(String(describing: asyncResponse))")
+            }
+
+            result = .success(())
+        } catch {
+            result = .failure(error)
+        }
+        group.leave()
     }
 
-    let asyncPod = try Pod(homeURL: base.appendingPathComponent("Fixtures/Async"))
-    let asyncResponse = try asyncPod.send(["first": "one", "second": "two"])
-    guard asyncResponse?["combined"] as? String == "one-two" else {
-        throw TestFailure(message: "Unexpected async pod response: \(String(describing: asyncResponse))")
-    }
+    group.wait()
+    try result.get()
 }

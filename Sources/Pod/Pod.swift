@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import JavaScriptCore
 
 public enum PodError: Error, CustomStringConvertible {
@@ -22,10 +23,12 @@ public enum PodError: Error, CustomStringConvertible {
 }
 
 /// A Pod loads `pod.js` from a directory and keeps its JavaScript context alive.
+@MainActor
 public final class Pod {
     public let homeURL: URL
     private let runner: JSRunner
     private let handleFunction: JSValue
+    private var huds: [String: HUD] = [:]
 
     public init(homeURL: URL) throws {
         self.homeURL = homeURL
@@ -44,6 +47,7 @@ public final class Pod {
         }
 
         handleFunction = handle
+        discoverHUDs()
     }
 
     /// Sends a message to the pod and returns the JSON result.
@@ -76,6 +80,33 @@ public final class Pod {
         }
 
         return dictionary
+    }
+
+    public var hudNames: [String] {
+        Array(huds.keys).sorted()
+    }
+
+    private func discoverHUDs() {
+        guard let enumerator = FileManager.default.enumerator(at: homeURL, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return }
+        for case let url as URL in enumerator {
+            guard url.pathExtension.lowercased() == "html" else { continue }
+            let name = url.deletingPathExtension().lastPathComponent.lowercased()
+            guard huds[name] == nil else { continue }
+            if let hud = createHUD(at: url) {
+                huds[name] = hud
+            }
+        }
+    }
+
+    private func createHUD(at url: URL) -> HUD? {
+        var created: HUD?
+        let work = { created = HUD(htmlURL: url); created?.hide() }
+        if Thread.isMainThread {
+            work()
+        } else {
+            DispatchQueue.main.sync(execute: work)
+        }
+        return created
     }
 
     private func isPromise(_ value: JSValue) -> Bool {

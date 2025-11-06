@@ -1,18 +1,37 @@
 import Foundation
+import AppKit
 
-let current = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-let homeURL = current.appendingPathComponent("Examples/Pods/Windows")
+final class PodApp: NSObject, NSApplicationDelegate {
+    private var pod: Pod?
+    private let logger = LoggerService()
 
-do {
-    let pod = try Pod(homeURL: homeURL)
-    let response = try pod.send([:]) ?? [:]
-    let data = try JSONSerialization.data(withJSONObject: response, options: [.prettyPrinted])
-    if let text = String(data: data, encoding: .utf8) {
-        print(text)
-    } else {
-        print(response)
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = CommandLine.arguments
+        let homeURL: URL
+        if args.count > 1 {
+            homeURL = URL(fileURLWithPath: args[1])
+        } else {
+            let current = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            homeURL = current.appendingPathComponent("Examples/Pods/Windows")
+        }
+
+        do {
+            pod = try Pod(homeURL: homeURL)
+            let names = pod?.hudNames.joined(separator: ", ") ?? "none"
+            logger.log(level: .info, message: "Pod loaded HUDs: \(names)")
+        } catch {
+            logger.log(level: .error, message: "Failed to start pod: \(error)")
+            NSApplication.shared.terminate(nil)
+        }
     }
-} catch {
-    fputs("Pod error: \(error)\n", stderr)
-    exit(1)
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
 }
+
+let app = NSApplication.shared
+let delegate = PodApp()
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()

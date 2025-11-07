@@ -33,7 +33,7 @@ jsrunner-examples: $(JSRUNNER_BIN)
 
 # Run the Windows pod example
 pods-examples: $(POD_BIN)
-	@$(POD_BIN) Examples/Pods/Windows
+	@$(POD_BIN)
 
 # Run the sample HUD example
 hud-examples: $(HUD_BIN)

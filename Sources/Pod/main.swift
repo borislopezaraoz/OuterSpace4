@@ -5,25 +5,17 @@ import Foundation
 import AppKit
 
 final class PodApp: NSObject, NSApplicationDelegate {
-    private var pod: Pod?
+    private var pod: Pod!
     private let logger = LoggerService()
 
     /// Bootstraps the pod and reports discovered HUDs.
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let args = CommandLine.arguments
-        let homeURL: URL
-        if args.count > 1 {
-            homeURL = URL(fileURLWithPath: args[1])
-        } else {
-            let current = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            homeURL = current.appendingPathComponent("Examples/Pods/Windows")
-        }
+        let current = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let homeURL = current.appendingPathComponent("Examples/Pods/Windows")
 
         do {
             pod = try Pod(homeURL: homeURL)
-            if let pod {
-                logger.log(level: .info, message: "\(pod)")
-            }
+            logger.log(level: .info, message: "\(pod!)")
         } catch {
             logger.log(level: .error, message: "Failed to start pod: \(error)")
             NSApplication.shared.terminate(nil)

@@ -19,6 +19,10 @@ final class PodApp: NSObject, NSApplicationDelegate {
                 self?.logger.info("Script -> Pod message: \(message)")
             }
             logger.info("\(pod!)")
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                NSApp.terminate(nil)
+            }
         } catch {
             logger.error("Failed to start pod: \(error)")
             NSApplication.shared.terminate(nil)

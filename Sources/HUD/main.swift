@@ -4,17 +4,18 @@
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var hud: HUD?
+    var hud: HUD!
 
     /// Create and show the sample HUD when the app boots.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let base = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let html = base.appendingPathComponent("Examples/HUD/sample.html")
         hud = HUD(htmlURL: html)
-        hud?.show()
+        print("Loaded \(hud!)")
+        hud.show()
         // Delay message until WebKit finishes loading.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak hud] in
-            hud?.send([
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.hud.send([
                 "title": "Message from Swift",
                 "body": "Rendered by the embedded webpage."
             ])

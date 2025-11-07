@@ -32,12 +32,14 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
     private let window: Window
     private let webView: WKWebView
     private let configuration: Configuration
+    public let name: String
     private let logger = LoggerService()
     private var isContentLoaded = false
 
     /// Configures the backing window and kicks off the HTML load.
     public init(configuration: Configuration) {
         self.configuration = configuration
+        self.name = configuration.htmlURL.lastPathComponent
 
         let screen = NSScreen.main ?? NSScreen.screens.first
         let frame: NSRect
@@ -196,5 +198,9 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         isContentLoaded = false
+    }
+
+    public override var description: String {
+        return "HUD(html: \(name))"
     }
 }

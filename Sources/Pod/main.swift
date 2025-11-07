@@ -21,8 +21,9 @@ final class PodApp: NSObject, NSApplicationDelegate {
 
         do {
             pod = try Pod(homeURL: homeURL)
-            let names = pod?.hudNames.joined(separator: ", ") ?? "none"
-            logger.log(level: .info, message: "Pod loaded HUDs: \(names)")
+            if let pod {
+                logger.log(level: .info, message: "\(pod)")
+            }
         } catch {
             logger.log(level: .error, message: "Failed to start pod: \(error)")
             NSApplication.shared.terminate(nil)

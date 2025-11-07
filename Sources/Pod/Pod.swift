@@ -7,8 +7,9 @@ import JavaScriptCore
 
 /// A Pod loads `pod.js` from a directory and keeps its JavaScript context alive.
 @MainActor
-public final class Pod {
+public final class Pod: NSObject {
     public let homeURL: URL
+    public let name: String
     private let runner: JSRunner
     private let handleFunction: JSValue
     private var huds: [String: HUD] = [:]
@@ -17,6 +18,7 @@ public final class Pod {
     /// Loads `pod.js` from the given directory and wires up adapters/HUDs.
     public init(homeURL: URL) throws {
         self.homeURL = homeURL
+        self.name = homeURL.lastPathComponent
 
         let scriptURL = homeURL.appendingPathComponent("pod.js")
         guard FileManager.default.fileExists(atPath: scriptURL.path) else {
@@ -33,6 +35,7 @@ public final class Pod {
         }
 
         handleFunction = handle
+        super.init()
         discoverHUDs()
     }
 
@@ -61,11 +64,6 @@ public final class Pod {
         return dictionary
     }
 
-    /// Returns the sorted list of discovered HUD names.
-    public var hudNames: [String] {
-        Array(huds.keys).sorted()
-    }
-
     /// Scans the pod directory for HTML files and preloads hidden HUD instances.
     private func discoverHUDs() {
         guard
@@ -81,6 +79,7 @@ public final class Pod {
             let name = url.deletingPathExtension().lastPathComponent.lowercased()
             guard huds[name] == nil else { continue }
             if let hud = createHUD(at: url) {
+                logger.log(level: .info, message: "Loaded HUD \"\(name)\" for pod \(self.name)")
                 huds[name] = hud
             }
         }
@@ -121,6 +120,17 @@ public final class Pod {
         }
 
         return value
+    }
+
+    public override var description: String {
+        if huds.isEmpty {
+            return "Pod(name: \(name), huds: none)"
+        }
+
+        let entries = huds
+            .sorted { $0.key < $1.key }
+            .map { key, hud in "\(key): \(hud)" }
+        return "Pod(name: \(name), huds: \(entries.joined(separator: ", ")))"
     }
 
 }

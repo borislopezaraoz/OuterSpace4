@@ -38,6 +38,6 @@ public final class LoggerService {
     /// Writes a formatted log entry using the configured writer.
     public func log(level: Level, message: String) {
         let timestamp = formatter.string(from: clock())
-        writer("\(timestamp) \(level.symbol) [\(level.rawValue)] \(message)")
+        writer("\(timestamp) \(level.symbol) \(message)")
     }
 }

@@ -5,26 +5,6 @@ import Foundation
 import AppKit
 import JavaScriptCore
 
-public enum PodError: Error, CustomStringConvertible {
-    case missingScript(URL)
-    case missingHandle
-    case unableToEncodeMessage
-    case invalidReturnValue
-
-    public var description: String {
-        switch self {
-        case .missingScript(let url):
-            return "Pod script not found at \(url.path)"
-        case .missingHandle:
-            return "Pod did not define a global handle(message) function"
-        case .unableToEncodeMessage:
-            return "Unable to convert message to JavaScript value"
-        case .invalidReturnValue:
-            return "Pod returned a value that is not representable as JSON"
-        }
-    }
-}
-
 /// A Pod loads `pod.js` from a directory and keeps its JavaScript context alive.
 @MainActor
 public final class Pod {
@@ -44,6 +24,7 @@ public final class Pod {
         }
 
         runner = try JSRunner.makeStandardRunner()
+        // Running pod.js defines globals (and could later return pod-level config).
         _ = try runner.evaluateScript(at: scriptURL)
 
         guard let handle = runner.jsContext.objectForKeyedSubscript("handle"),
@@ -122,6 +103,7 @@ public final class Pod {
         }
 
         if Thread.isMainThread {
+            // HUD creation touches AppKit/WebKit, so ensure it stays on the main thread.
             work()
         } else {
             DispatchQueue.main.sync(execute: work)
@@ -137,4 +119,24 @@ public final class Pod {
         return true
     }
 
+}
+
+public enum PodError: Error, CustomStringConvertible {
+    case missingScript(URL)
+    case missingHandle
+    case unableToEncodeMessage
+    case invalidReturnValue
+
+    public var description: String {
+        switch self {
+        case .missingScript(let url):
+            return "Pod script not found at \(url.path)"
+        case .missingHandle:
+            return "Pod did not define a global handle(message) function"
+        case .unableToEncodeMessage:
+            return "Unable to convert message to JavaScript value"
+        case .invalidReturnValue:
+            return "Pod returned a value that is not representable as JSON"
+        }
+    }
 }

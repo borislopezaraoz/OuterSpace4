@@ -15,9 +15,9 @@ final class PodApp: NSObject, NSApplicationDelegate {
 
         do {
             pod = try Pod(homeURL: homeURL)
-            logger.log(level: .info, message: "\(pod!)")
+            logger.info("\(pod!)")
         } catch {
-            logger.log(level: .error, message: "Failed to start pod: \(error)")
+            logger.error("Failed to start pod: \(error)")
             NSApplication.shared.terminate(nil)
         }
     }

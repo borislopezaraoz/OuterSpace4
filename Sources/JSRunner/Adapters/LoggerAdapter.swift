@@ -47,18 +47,18 @@ private final class LoggerAPI: NSObject, LoggerAPIExports {
     }
 
     func debug(_ message: String) {
-        service.log(level: .debug, message: message)
+        service.debug(message)
     }
 
     func info(_ message: String) {
-        service.log(level: .info, message: message)
+        service.info(message)
     }
 
     func warn(_ message: String) {
-        service.log(level: .warn, message: message)
+        service.warn(message)
     }
 
     func error(_ message: String) {
-        service.log(level: .error, message: message)
+        service.error(message)
     }
 }

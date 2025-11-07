@@ -107,7 +107,7 @@ public final class Pod: NSObject {
             let name = url.deletingPathExtension().lastPathComponent.lowercased()
             guard huds[name] == nil else { continue }
             if let hud = createHUD(at: url) {
-                logger.log(level: .info, message: "Loaded HUD \"\(name)\" for pod \(self.name)")
+                logger.info("Loaded HUD \"\(name)\" for pod \(self.name)")
                 huds[name] = hud
             }
         }

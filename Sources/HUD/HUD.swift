@@ -87,12 +87,12 @@ public final class HUD: NSObject {
     /// Sends a JSON-compatible message to the underlying webpage.
     public func send(_ message: [String: Any]) {
         guard JSONSerialization.isValidJSONObject(message) else {
-            logger.log(level: .error, message: "HUD received a non JSON-serializable message.")
+            logger.error("HUD received a non JSON-serializable message.")
             return
         }
 
         guard isContentLoaded else {
-            logger.log(level: .warn, message: "HUD dropped message because the page is still loading.")
+            logger.warn("HUD dropped message because the page is still loading.")
             return
         }
 
@@ -169,14 +169,11 @@ public final class HUD: NSObject {
             // Forward the payload to the webpage handler; JS errors surface via `error`.
             webView.evaluateJavaScript(script) { _, error in
                 if let error {
-                    self.logger.log(
-                        level: .error,
-                        message: "HUD message delivery failed: \(error.localizedDescription)"
-                    )
+                    self.logger.error("HUD message delivery failed: \(error.localizedDescription)")
                 }
             }
         } catch {
-            logger.log(level: .error, message: "Failed to construct HUD message script: \(error.localizedDescription)")
+            logger.error("Failed to construct HUD message script: \(error.localizedDescription)")
         }
     }
 
@@ -200,12 +197,12 @@ extension HUD: NSWindowDelegate {
 
 extension HUD: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        logger.log(level: .info, message: "HUD loaded HTML")
+        logger.info("HUD loaded HTML")
         isContentLoaded = true
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        logger.log(level: .error, message: "HUD failed navigation: \(error.localizedDescription)")
+        logger.error("HUD failed navigation: \(error.localizedDescription)")
     }
 
     public func webView(
@@ -213,7 +210,7 @@ extension HUD: WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
-        logger.log(level: .error, message: "HUD provisional failure: \(error.localizedDescription)")
+        logger.error("HUD provisional failure: \(error.localizedDescription)")
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {

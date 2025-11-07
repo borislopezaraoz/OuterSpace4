@@ -37,10 +37,24 @@ public final class LoggerService {
         self.formatter = dateFormatter
     }
 
-    /// Writes a formatted log entry using the configured writer.
-    public func log(level: Level, message: String) {
-        let timestamp = formatter.string(from: clock())
-        writer("\(timestamp) \(level.symbol) \(message)")
+    /// Logs a debug message.
+    public func debug(_ message: String) {
+        write(level: .debug, message: message)
+    }
+
+    /// Logs an informational message.
+    public func info(_ message: String) {
+        write(level: .info, message: message)
+    }
+
+    /// Logs a warning message.
+    public func warn(_ message: String) {
+        write(level: .warn, message: message)
+    }
+
+    /// Logs an error message.
+    public func error(_ message: String) {
+        write(level: .error, message: message)
     }
 
     // MARK: Private state
@@ -48,4 +62,9 @@ public final class LoggerService {
     private let writer: (String) -> Void
     private let clock: () -> Date
     private let formatter: DateFormatter
+
+    private func write(level: Level, message: String) {
+        let timestamp = formatter.string(from: clock())
+        writer("\(timestamp) \(level.symbol) \(message)")
+    }
 }

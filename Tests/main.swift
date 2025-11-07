@@ -19,6 +19,10 @@ struct TestMain {
         ("pod handles messages", runPodTests)
     ]
 
+    static let serviceTests: [(String, () throws -> Void)] = [
+        ("command runner service executes shell commands", runCommandRunnerServiceTests)
+    ]
+
     /// Runs each test suite and exits with a non-zero status on failure.
     static func main() {
         var failures = 0
@@ -28,6 +32,9 @@ struct TestMain {
 
         print("\n== Pod Tests ==")
         failures += runSuite(podTests)
+
+        print("\n== Service Tests ==")
+        failures += runSuite(serviceTests)
 
         if failures > 0 {
             exit(1)

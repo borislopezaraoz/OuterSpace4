@@ -3,11 +3,11 @@
 
 import JavaScriptCore
 
+// MARK: - JavaScriptAdapter
+
 /// Protocol adopted by every Swift-to-JavaScript bridge.
-/// Each adapter receives a `JSContext` and is responsible for exposing the
-/// objects, functions, or globals that JavaScript should see.
-/// Keeping adapters small and focused makes it trivial to add new features:
-/// copy an existing adapter file, change the namespace, and wire up your API.
+/// Each adapter receives a `JSContext` and is responsible for exposing the objects, functions, or
+/// globals that JavaScript should see.
 public protocol JavaScriptAdapter {
     func register(in context: JSContext)
 }

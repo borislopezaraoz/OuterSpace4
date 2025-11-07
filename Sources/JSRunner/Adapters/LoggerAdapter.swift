@@ -4,14 +4,17 @@
 import Foundation
 import JavaScriptCore
 
-/// Adapter that exposes structured logging methods via the `log` namespace.
-/// Each method writes timestamped entries using `LoggerService`.
-public struct LoggerAdapter: JavaScriptAdapter {
-    private let namespace: NSString
-    private let service: LoggerService
+// MARK: - LoggerAdapter
 
-    public init(namespace: String = "log",
-                service: LoggerService = LoggerService()) {
+/// Adapter that exposes structured logging methods via the `log` namespace. Each method writes
+/// timestamped entries using `LoggerService`.
+public struct LoggerAdapter: JavaScriptAdapter {
+    // MARK: Public API
+
+    public init(
+        namespace: String = "log",
+        service: LoggerService = LoggerService()
+    ) {
         self.namespace = namespace as NSString
         self.service = service
     }
@@ -20,6 +23,11 @@ public struct LoggerAdapter: JavaScriptAdapter {
         let api = LoggerAPI(service: service)
         context.setObject(api, forKeyedSubscript: namespace)
     }
+
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let service: LoggerService
 }
 
 // MARK: - JavaScript surface

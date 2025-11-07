@@ -4,15 +4,17 @@
 import Foundation
 import JavaScriptCore
 
+// MARK: - CommandRunnerAdapter
+
 /// Adapter that exposes shell helpers to JavaScript. The namespace defaults to `cmd`.
 public struct CommandRunnerAdapter: JavaScriptAdapter {
-    private let namespace: NSString
-    private let service: CommandExecuting
-    private let queue: DispatchQueue
+    // MARK: Public API
 
-    public init(namespace: String = "cmd",
-                service: CommandExecuting = CommandRunnerService(),
-                queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated)) {
+    public init(
+        namespace: String = "cmd",
+        service: CommandExecuting = CommandRunnerService(),
+        queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated)
+    ) {
         self.namespace = namespace as NSString
         self.service = service
         self.queue = queue
@@ -22,6 +24,12 @@ public struct CommandRunnerAdapter: JavaScriptAdapter {
         let api = CommandRunnerAPI(context: context, service: service, queue: queue)
         context.setObject(api, forKeyedSubscript: namespace)
     }
+
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let service: CommandExecuting
+    private let queue: DispatchQueue
 }
 
 // MARK: - JavaScript surface
@@ -74,9 +82,11 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
         }
     }
 
-        /// Runs a shell command on a background queue and resolves a JS promise with the transformed output.
-    private func execute(_ command: String,
-                         transform: @escaping (CommandRunnerResult) -> Any) -> JSValue {
+    /// Runs a shell command on a background queue and resolves a JS promise with the transformed output.
+    private func execute(
+        _ command: String,
+        transform: @escaping (CommandRunnerResult) -> Any
+    ) -> JSValue {
         PromiseFactory.make(in: context) { resolve, _ in
             self.queue.async {
                 do {
@@ -89,8 +99,6 @@ private final class CommandRunnerAPI: NSObject, CommandRunnerAPIExports {
                     let value = transform(result)
                     if let jsValue = JSValue(object: value, in: self.context) {
                         resolve(jsValue)
-                    } else if value is NSNull {
-                        resolve(NSNull())
                     } else {
                         resolve(NSNull())
                     }

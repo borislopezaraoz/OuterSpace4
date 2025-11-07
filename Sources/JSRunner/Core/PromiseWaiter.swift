@@ -4,8 +4,9 @@
 import Foundation
 import JavaScriptCore
 
-/// Utility that keeps the current run loop alive until a JavaScript promise
-/// resolves or rejects. Handy for CLI tools that need to wait for async work.
+// MARK: - PromiseWaiter
+
+/// Utility that keeps the current run loop alive until a JavaScript promise resolves or rejects.
 enum PromiseWaiter {
     /// Spins the run loop until the supplied JS promise resolves or times out.
     static func waitForResolution(of value: JSValue?, timeout: TimeInterval = 30.0) -> JSValue? {

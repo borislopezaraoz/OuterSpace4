@@ -3,8 +3,12 @@
 
 import Foundation
 
+// MARK: - LoggerService
+
 /// Formats log entries with timestamp, severity symbol, and message.
 public final class LoggerService {
+    // MARK: Public API
+
     public enum Level: String {
         case debug = "DEBUG"
         case info = "INFO"
@@ -21,12 +25,10 @@ public final class LoggerService {
         }
     }
 
-    private let writer: (String) -> Void
-    private let clock: () -> Date
-    private let formatter: DateFormatter
-
-    public init(writer: @escaping (String) -> Void = { print($0) },
-                clock: @escaping () -> Date = Date.init) {
+    public init(
+        writer: @escaping (String) -> Void = { print($0) },
+        clock: @escaping () -> Date = Date.init
+    ) {
         self.writer = writer
         self.clock = clock
         let dateFormatter = DateFormatter()
@@ -40,4 +42,10 @@ public final class LoggerService {
         let timestamp = formatter.string(from: clock())
         writer("\(timestamp) \(level.symbol) \(message)")
     }
+
+    // MARK: Private state
+
+    private let writer: (String) -> Void
+    private let clock: () -> Date
+    private let formatter: DateFormatter
 }

@@ -4,14 +4,15 @@
 import Foundation
 import JavaScriptCore
 
+// MARK: - PromiseFactory
+
 /// Utility for creating real JavaScript `Promise` objects from Swift closures.
-/// Callers supply the asynchronous work, and the factory handles resolving or
-/// rejecting on the main thread so JavaScriptCore stays happy.
 enum PromiseFactory {
     /// Creates a JS promise and schedules resolve/reject handlers on the main queue.
-    static func make(in context: JSContext,
-                     work: @escaping (_ resolve: @escaping (Any?) -> Void,
-                                      _ reject: @escaping (Any?) -> Void) -> Void) -> JSValue {
+    static func make(
+        in context: JSContext,
+        work: @escaping (_ resolve: @escaping (Any?) -> Void, _ reject: @escaping (Any?) -> Void) -> Void
+    ) -> JSValue {
         guard let constructor = context.objectForKeyedSubscript("Promise") else {
             return JSValue(undefinedIn: context)
         }

@@ -3,39 +3,11 @@
 
 import Foundation
 
-/// Runs shell commands using `/bin/sh -c <command>` and captures combined output.
-public protocol CommandExecuting {
-    @discardableResult
-    func run(_ command: String) throws -> CommandRunnerResult
-}
-
-/// Result of executing a shell command.
-public struct CommandRunnerResult {
-    public let output: String
-    public let exitCode: Int32
-
-    public init(output: String, exitCode: Int32) {
-        self.output = output
-        self.exitCode = exitCode
-    }
-}
-
-/// Errors that can occur while launching or running a shell command.
-public enum CommandRunnerError: Error, CustomStringConvertible {
-    case nonZeroExit(status: Int32, output: String)
-    case launchFailed(String)
-
-    public var description: String {
-        switch self {
-        case .nonZeroExit(let status, let output):
-            return "Command failed with status \(status): \(output)"
-        case .launchFailed(let message):
-            return "Command failed to launch: \(message)"
-        }
-    }
-}
+// MARK: - CommandRunnerService
 
 public final class CommandRunnerService: CommandExecuting {
+    // MARK: Public API
+
     public init() {}
 
     /// Executes the given shell command and returns its combined stdout/stderr output.
@@ -68,5 +40,39 @@ public final class CommandRunnerService: CommandExecuting {
         }
 
         return CommandRunnerResult(output: output, exitCode: status)
+    }
+}
+
+// MARK: - Supporting Types
+
+/// Runs shell commands using `/bin/sh -c <command>` and captures combined output.
+public protocol CommandExecuting {
+    @discardableResult
+    func run(_ command: String) throws -> CommandRunnerResult
+}
+
+/// Result of executing a shell command.
+public struct CommandRunnerResult {
+    public let output: String
+    public let exitCode: Int32
+
+    public init(output: String, exitCode: Int32) {
+        self.output = output
+        self.exitCode = exitCode
+    }
+}
+
+/// Errors that can occur while launching or running a shell command.
+public enum CommandRunnerError: Error, CustomStringConvertible {
+    case nonZeroExit(status: Int32, output: String)
+    case launchFailed(String)
+
+    public var description: String {
+        switch self {
+        case .nonZeroExit(let status, let output):
+            return "Command failed with status \(status): \(output)"
+        case .launchFailed(let message):
+            return "Command failed to launch: \(message)"
+        }
     }
 }

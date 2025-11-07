@@ -3,13 +3,10 @@
 
 import Foundation
 
-/// Protocol for services that asynchronously process a single string input.
-public protocol AsyncProcessing {
-    func process(_ input: String) throws -> String
-}
+// MARK: - AsyncProcessorService
 
-/// Default service used by `AsyncTemplateAdapter`; swap it out with your own
-/// implementation when wiring real functionality.
+/// Default service used by `AsyncTemplateAdapter`; swap it out with your own implementation when wiring
+/// real functionality.
 public final class AsyncProcessorService: AsyncProcessing {
     public init() {}
 
@@ -18,4 +15,11 @@ public final class AsyncProcessorService: AsyncProcessing {
         Thread.sleep(forTimeInterval: 0.05)
         return "processed \(input)"
     }
+}
+
+// MARK: - AsyncProcessing
+
+/// Protocol for services that asynchronously process a single string input.
+public protocol AsyncProcessing {
+    func process(_ input: String) throws -> String
 }

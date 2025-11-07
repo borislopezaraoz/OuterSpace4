@@ -4,21 +4,22 @@
 import Foundation
 import JavaScriptCore
 
-/// Promise-based adapter that forwards single operations to an `AsyncProcessing`
-/// service. JavaScript coordinates concurrency by awaiting multiple promises.
+// MARK: - AsyncTemplateAdapter
+
+/// Promise-based adapter that forwards single operations to an `AsyncProcessing` service.
 public struct AsyncTemplateAdapter: JavaScriptAdapter {
-    private let namespace: NSString
-    private let queue: DispatchQueue
-    private let service: AsyncProcessing
+    // MARK: Public API
 
     /// - Parameters:
     ///   - namespace: JavaScript global that will host the API.
     ///   - queue: Dispatch queue used to run the Swift work.
-    ///   - service: Swift implementation that performs the actual work. Provide
-    ///     your own instance to integrate with real services.
-    public init(namespace: String = "asyncTemplate",
-                queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated),
-                service: AsyncProcessing = AsyncProcessorService()) {
+    ///   - service: Swift implementation that performs the actual work. Provide your own instance to
+    ///     integrate with real services.
+    public init(
+        namespace: String = "asyncTemplate",
+        queue: DispatchQueue = DispatchQueue.global(qos: .userInitiated),
+        service: AsyncProcessing = AsyncProcessorService()
+    ) {
         self.namespace = namespace as NSString
         self.queue = queue
         self.service = service
@@ -28,7 +29,15 @@ public struct AsyncTemplateAdapter: JavaScriptAdapter {
         let api = AsyncTemplateAPI(context: context, queue: queue, service: service)
         context.setObject(api, forKeyedSubscript: namespace)
     }
+
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let queue: DispatchQueue
+    private let service: AsyncProcessing
 }
+
+// MARK: - JavaScript surface
 
 @objc protocol AsyncTemplateAPIExports: JSExport {
     func process(_ input: String) -> JSValue
@@ -39,9 +48,11 @@ private final class AsyncTemplateAPI: NSObject, AsyncTemplateAPIExports {
     private let queue: DispatchQueue
     private let service: AsyncProcessing
 
-    init(context: JSContext,
-         queue: DispatchQueue,
-         service: AsyncProcessing) {
+    init(
+        context: JSContext,
+        queue: DispatchQueue,
+        service: AsyncProcessing
+    ) {
         self.context = context
         self.queue = queue
         self.service = service
@@ -52,7 +63,6 @@ private final class AsyncTemplateAPI: NSObject, AsyncTemplateAPIExports {
         PromiseFactory.make(in: context) { resolve, reject in
             self.queue.async {
                 do {
-                    // Hand off to the Swift service (replace with your own implementation).
                     let value = try self.service.process(input)
                     resolve(value)
                 } catch {

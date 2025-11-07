@@ -4,14 +4,17 @@
 import Foundation
 import JavaScriptCore
 
+// MARK: - TemplateAdapter
+
 /// Copy-friendly adapter that demonstrates the synchronous pattern:
 /// keep business logic inside `TemplateService` and expose it under a namespace.
 public struct TemplateAdapter: JavaScriptAdapter {
-    private let namespace: NSString
-    private let service: TemplateService
+    // MARK: Public API
 
-    public init(namespace: String = "template",
-                service: TemplateService = TemplateService()) {
+    public init(
+        namespace: String = "template",
+        service: TemplateService = TemplateService()
+    ) {
         self.namespace = namespace as NSString
         self.service = service
     }
@@ -20,6 +23,11 @@ public struct TemplateAdapter: JavaScriptAdapter {
         let api = TemplateAPI(service: service)
         context.setObject(api, forKeyedSubscript: namespace)
     }
+
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let service: TemplateService
 }
 
 // MARK: - JavaScript surface

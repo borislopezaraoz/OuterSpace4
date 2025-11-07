@@ -31,6 +31,7 @@ public final class LoggerService {
         clock: @escaping () -> Date = Date.init
     ) {
         self.context = context
+        self.paddedContext = LoggerService.pad(context)
         self.writer = writer
         self.clock = clock
         let dateFormatter = DateFormatter()
@@ -61,6 +62,9 @@ public final class LoggerService {
 
     // MARK: Private state
 
+    private static let minimumContextWidth = 10
+
+    private let paddedContext: String
     private let writer: (String) -> Void
     private let clock: () -> Date
     private let formatter: DateFormatter
@@ -68,6 +72,13 @@ public final class LoggerService {
 
     private func write(level: Level, message: String) {
         let timestamp = formatter.string(from: clock())
-        writer("\(timestamp) \(level.symbol) [\(context)] \(message)")
+        writer("\(timestamp) \(level.symbol) [\(paddedContext)] \(message)")
+    }
+
+    private static func pad(_ string: String) -> String {
+        let length = string.count
+        guard length < minimumContextWidth else { return string }
+        let padding = String(repeating: " ", count: minimumContextWidth - length)
+        return string + padding
     }
 }

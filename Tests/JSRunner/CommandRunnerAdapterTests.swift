@@ -1,6 +1,7 @@
 import Foundation
 
 func runCommandRunnerAdapterTests() throws {
+    // GIVEN the command runner adapter backed by a stub executor,
     let stub = StubCommandExecutor()
     let runner = try JSRunner()
     runner.register([
@@ -17,16 +18,19 @@ func runCommandRunnerAdapterTests() throws {
     })();
     """)
 
+    // WHEN JS runs commands concurrently via cmd.run,
     guard let resolved = try awaitPromise(promise),
           let outputs = resolved.toArray() as? [String] else {
         throw TestFailure(message: "Unexpected outputs")
     }
 
+    // THEN the responses contain both command outputs (order independent).
     let expectedOutputs = ["echoed: first command", "echoed: second command"]
     guard outputs.sorted() == expectedOutputs.sorted() else {
         throw TestFailure(message: "Unexpected outputs: \(outputs)")
     }
 
+    // AND the stub records both commands.
     let expectedCommands = ["first command", "second command"]
     guard stub.commands.sorted() == expectedCommands.sorted() else {
         throw TestFailure(message: "Command list mismatch: \(stub.commands)")

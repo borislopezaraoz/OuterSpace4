@@ -2,28 +2,33 @@
 import Foundation
 import JavaScriptCore
 
-// MARK: - Entry point
+// MARK: - Entry Point
 
-let args = CommandLine.arguments
+let arguments = CommandLine.arguments
+run(arguments: arguments)
 
-func printUsage(_ exec: String) {
+// MARK: - Top-level runner
+
+private func run(arguments: [String]) {
+    guard arguments.count == 2 else {
+        printUsage(arguments.first ?? "runjs")
+        exit(1)
+    }
+
+    let scriptURL = URL(fileURLWithPath: arguments[1])
+
+    do {
+        let runner = try JSRunner.makeStandardRunner()
+        let result = try runner.evaluateScript(at: scriptURL)
+        handleResult(result, in: runner.jsContext)
+    } catch {
+        fputs("\(error)\n", stderr)
+        exit(1)
+    }
+}
+
+private func printUsage(_ exec: String) {
     fputs("Usage: \(exec) <script.js>\n", stderr)
-}
-
-guard args.count == 2 else {
-    printUsage(args.first ?? "runjs")
-    exit(1)
-}
-
-let scriptURL = URL(fileURLWithPath: args[1])
-
-do {
-    let runner = try JSRunner.makeStandardRunner()
-    let result = try runner.evaluateScript(at: scriptURL)
-    handleResult(result, in: runner.jsContext)
-} catch {
-    fputs("\(error)\n", stderr)
-    exit(1)
 }
 
 // MARK: - Result handling
@@ -43,7 +48,6 @@ private func handleResult(_ value: JSValue?, in context: JSContext) {
 }
 
 /// Detects if the value behaves like a Promise.
-/// Checks whether a JSValue looks promise-like.
 private func findPromise(in value: JSValue) -> JSValue? {
     guard value.isObject,
           let then = value.objectForKeyedSubscript("then"),
@@ -52,7 +56,6 @@ private func findPromise(in value: JSValue) -> JSValue? {
 }
 
 /// Produces a human-readable description of a JS value.
-/// Converts returned JS values into printable Swift descriptions.
 private func describe(_ value: JSValue) -> String {
     if let object = value.toObject(),
        let data = try? JSONSerialization.data(withJSONObject: object,

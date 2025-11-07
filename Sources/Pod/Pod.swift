@@ -65,7 +65,7 @@ public final class Pod: NSObject {
     private let runner: JSRunner
     private let handleFunction: JSValue
     private var huds: [String: HUD] = [:]
-    private let logger = LoggerService()
+    private let logger = LoggerService(context: "Pod")
 
     // MARK: - Setup helpers
 

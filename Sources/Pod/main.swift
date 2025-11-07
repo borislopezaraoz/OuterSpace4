@@ -6,7 +6,7 @@ import AppKit
 
 final class PodApp: NSObject, NSApplicationDelegate {
     private var pod: Pod!
-    private let logger = LoggerService()
+    private let logger = LoggerService(context: "PodApp")
 
     /// Bootstraps the pod and reports discovered HUDs.
     func applicationDidFinishLaunching(_ notification: Notification) {

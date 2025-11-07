@@ -71,7 +71,7 @@ public final class JSRunner {
     public static func makeStandardRunner() throws -> JSRunner {
         let runner = try JSRunner()
         runner.register([
-            LoggerAdapter(service: LoggerService()),
+            LoggerAdapter(service: LoggerService(context: "JSRunner")),
             CommandRunnerAdapter(),
             TemplateAdapter(service: TemplateService()),
             AsyncTemplateAdapter()

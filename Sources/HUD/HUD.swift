@@ -144,7 +144,7 @@ public final class HUD: NSObject {
     private let window: Window
     private let webView: WKWebView
     private let configuration: Configuration
-    private let logger = LoggerService()
+    private let logger = LoggerService(context: "HUD")
     private var isContentLoaded = false
 
     // MARK: - Message delivery

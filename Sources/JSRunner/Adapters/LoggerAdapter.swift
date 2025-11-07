@@ -13,7 +13,7 @@ public struct LoggerAdapter: JavaScriptAdapter {
 
     public init(
         namespace: String = "log",
-        service: LoggerService = LoggerService()
+        service: LoggerService = LoggerService(context: "LoggerAdapter")
     ) {
         self.namespace = namespace as NSString
         self.service = service

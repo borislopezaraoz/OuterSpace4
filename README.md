@@ -96,7 +96,7 @@ Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. T
    ```swift
    let runner = try JSRunner()
    runner.register([
-       LoggerAdapter(service: LoggerService()),
+       LoggerAdapter(service: LoggerService(context: "CLI")),
        CommandRunnerAdapter(),
        TemplateAdapter(service: TemplateService()),
        AsyncTemplateAdapter(),

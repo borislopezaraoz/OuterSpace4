@@ -26,9 +26,11 @@ public final class LoggerService {
     }
 
     public init(
+        context: String,
         writer: @escaping (String) -> Void = { print($0) },
         clock: @escaping () -> Date = Date.init
     ) {
+        self.context = context
         self.writer = writer
         self.clock = clock
         let dateFormatter = DateFormatter()
@@ -62,9 +64,10 @@ public final class LoggerService {
     private let writer: (String) -> Void
     private let clock: () -> Date
     private let formatter: DateFormatter
+    private let context: String
 
     private func write(level: Level, message: String) {
         let timestamp = formatter.string(from: clock())
-        writer("\(timestamp) \(level.symbol) \(message)")
+        writer("\(timestamp) \(level.symbol) [\(context)] \(message)")
     }
 }

@@ -1,31 +1,11 @@
-/// Core runner that owns a single `JSContext` and evaluates scripts after
-/// adapters have been registered to expose Swift functionality.
+/// Core runner that owns a single `JSContext` and evaluates scripts after adapters register Swift bridges.
 import Foundation
 import JavaScriptCore
 
-public enum JSRunnerError: Error, CustomStringConvertible {
-    case failedToCreateContext
-    case failedToLoadScript(URL, underlying: Error)
-    case javaScriptException(String)
+// MARK: - JSRunner
 
-    public var description: String {
-        switch self {
-        case .failedToCreateContext:
-            return "Unable to create JavaScript context."
-        case .failedToLoadScript(let url, let underlying):
-            return "Failed to load script at \(url.path): \(underlying.localizedDescription)"
-        case .javaScriptException(let message):
-            return "JavaScript error: \(message)"
-        }
-    }
-}
-
-/// Convenience wrapper around `JSContext`.
-/// - Construct it once.
-/// - Register one or more `JavaScriptAdapter`s.
-/// - Call `evaluate` with script content or a file URL.
 public final class JSRunner {
-    private let context: JSContext
+    // MARK: Public API
 
     public init(adapters: [JavaScriptAdapter] = []) throws {
         guard let ctx = JSContext() else {
@@ -97,5 +77,28 @@ public final class JSRunner {
             AsyncTemplateAdapter()
         ])
         return runner
+    }
+
+    // MARK: - Private state
+
+    private let context: JSContext
+}
+
+// MARK: - Errors
+
+public enum JSRunnerError: Error, CustomStringConvertible {
+    case failedToCreateContext
+    case failedToLoadScript(URL, underlying: Error)
+    case javaScriptException(String)
+
+    public var description: String {
+        switch self {
+        case .failedToCreateContext:
+            return "Unable to create JavaScript context."
+        case .failedToLoadScript(let url, let underlying):
+            return "Failed to load script at \(url.path): \(underlying.localizedDescription)"
+        case .javaScriptException(let message):
+            return "JavaScript error: \(message)"
+        }
     }
 }

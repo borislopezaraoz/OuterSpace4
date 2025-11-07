@@ -1,45 +1,30 @@
 // Pod.swift
 // Loads a pod script, manages its JavaScript context, and preloads associated HUD overlays.
 
-import Foundation
 import AppKit
+import Foundation
 import JavaScriptCore
 
-/// A Pod loads `pod.js` from a directory and keeps its JavaScript context alive.
+// MARK: - Pod
+
 @MainActor
 public final class Pod: NSObject {
+    // MARK: Public API
+
     public let homeURL: URL
     public let name: String
-    private let runner: JSRunner
-    private let handleFunction: JSValue
-    private var huds: [String: HUD] = [:]
-    private let logger = LoggerService()
 
-    /// Loads `pod.js` from the given directory and wires up adapters/HUDs.
     public init(homeURL: URL) throws {
         self.homeURL = homeURL
         self.name = homeURL.lastPathComponent
 
-        let scriptURL = homeURL.appendingPathComponent("pod.js")
-        guard FileManager.default.fileExists(atPath: scriptURL.path) else {
-            throw PodError.missingScript(scriptURL)
-        }
+        runner = try Pod.prepareRunner()
+        handleFunction = try Pod.loadHandle(from: runner, in: homeURL)
 
-        runner = try JSRunner.makeStandardRunner()
-        // Running pod.js defines globals (and could later return pod-level config).
-        _ = try runner.evaluateScript(at: scriptURL)
-
-        guard let handle = runner.jsContext.objectForKeyedSubscript("handle"),
-              handle.isObject else {
-            throw PodError.missingHandle
-        }
-
-        handleFunction = handle
         super.init()
         discoverHUDs()
     }
 
-    /// Sends a message to the pod and returns the JSON result.
     /// Sends a JSON message into the pod and returns the JSON response if available.
     @discardableResult
     public func send(_ message: [String: Any]) throws -> [String: Any]? {
@@ -63,6 +48,49 @@ public final class Pod: NSObject {
 
         return dictionary
     }
+
+    public override var description: String {
+        guard !huds.isEmpty else {
+            return "Pod(name: \(name), huds: none)"
+        }
+
+        let entries = huds
+            .sorted { $0.key < $1.key }
+            .map { key, hud in "\(key): \(hud)" }
+        return "Pod(name: \(name), huds: \(entries.joined(separator: ", ")))"
+    }
+
+    // MARK: - Private state
+
+    private let runner: JSRunner
+    private let handleFunction: JSValue
+    private var huds: [String: HUD] = [:]
+    private let logger = LoggerService()
+
+    // MARK: - Setup helpers
+
+    private static func prepareRunner() throws -> JSRunner {
+        try JSRunner.makeStandardRunner()
+    }
+
+    private static func loadHandle(from runner: JSRunner, in homeURL: URL) throws -> JSValue {
+        let scriptURL = homeURL.appendingPathComponent("pod.js")
+        guard FileManager.default.fileExists(atPath: scriptURL.path) else {
+            throw PodError.missingScript(scriptURL)
+        }
+
+        // Running pod.js defines globals (and could later return pod-level config).
+        _ = try runner.evaluateScript(at: scriptURL)
+
+        guard let handle = runner.jsContext.objectForKeyedSubscript("handle"),
+              handle.isObject else {
+            throw PodError.missingHandle
+        }
+
+        return handle
+    }
+
+    // MARK: - HUD lifecycle
 
     /// Scans the pod directory for HTML files and preloads hidden HUD instances.
     private func discoverHUDs() {
@@ -102,13 +130,7 @@ public final class Pod: NSObject {
         return created
     }
 
-    /// Determines whether the JSValue appears to be a promise.
-    private func isPromise(_ value: JSValue) -> Bool {
-        guard value.isObject,
-              let then = value.objectForKeyedSubscript("then"),
-              then.isObject else { return false }
-        return true
-    }
+    // MARK: - Messaging helpers
 
     private func resolvedValue(from value: JSValue?) -> JSValue? {
         guard let value else {
@@ -122,18 +144,15 @@ public final class Pod: NSObject {
         return value
     }
 
-    public override var description: String {
-        if huds.isEmpty {
-            return "Pod(name: \(name), huds: none)"
-        }
-
-        let entries = huds
-            .sorted { $0.key < $1.key }
-            .map { key, hud in "\(key): \(hud)" }
-        return "Pod(name: \(name), huds: \(entries.joined(separator: ", ")))"
+    private func isPromise(_ value: JSValue) -> Bool {
+        guard value.isObject,
+              let then = value.objectForKeyedSubscript("then"),
+              then.isObject else { return false }
+        return true
     }
-
 }
+
+// MARK: - Pod errors
 
 public enum PodError: Error, CustomStringConvertible {
     case missingScript(URL)

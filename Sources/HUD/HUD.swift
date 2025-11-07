@@ -1,19 +1,15 @@
 // HUD.swift
-// Defines the floating WebKit window used by pods and standalone utilities.
+// Floating WebKit window that renders pod-provided HTML overlays.
 
 import AppKit
 import Foundation
 import WebKit
 
-@MainActor
-public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
-    private enum MessageError: LocalizedError {
-        case encodingFailed
+// MARK: - HUD
 
-        var errorDescription: String? {
-            "message is not UTF-8 encodable"
-        }
-    }
+@MainActor
+public final class HUD: NSObject {
+    // MARK: Public API
 
     public struct Configuration {
         public var htmlURL: URL
@@ -24,53 +20,16 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         }
     }
 
-    private final class Window: NSWindow {
-        override var canBecomeKey: Bool { true }
-        override var canBecomeMain: Bool { true }
-    }
-
-    private let window: Window
-    private let webView: WKWebView
-    private let configuration: Configuration
     public let name: String
-    private let logger = LoggerService()
-    private var isContentLoaded = false
 
     /// Configures the backing window and kicks off the HTML load.
     public init(configuration: Configuration) {
         self.configuration = configuration
         self.name = configuration.htmlURL.lastPathComponent
 
-        let screen = NSScreen.main ?? NSScreen.screens.first
-        let frame: NSRect
-        if let screen = screen {
-            let width = screen.frame.width / 2
-            let height = screen.frame.height / 2
-            let originX = screen.frame.midX - width / 2
-            let originY = screen.frame.midY - height / 2
-            frame = NSRect(x: originX, y: originY, width: width, height: height)
-        } else {
-            frame = NSRect(x: 0, y: 0, width: 600, height: 400)
-        }
-
-        window = Window(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.backgroundColor = .clear
-        window.isOpaque = false
-        window.level = .floating
-        window.hasShadow = true
-        window.ignoresMouseEvents = false
-        window.collectionBehavior = [.transient, .fullScreenAuxiliary]
-
-        let content = NSView(frame: frame)
-        content.wantsLayer = true
-        content.layer?.cornerRadius = 12
-        content.layer?.masksToBounds = true
-        window.contentView = content
-
-        webView = WKWebView(frame: content.bounds)
-        webView.autoresizingMask = [.width, .height]
-        content.addSubview(webView)
+        let (window, webView) = HUD.makeWindow()
+        self.window = window
+        self.webView = webView
 
         super.init()
         window.delegate = self
@@ -84,12 +43,11 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         self.init(configuration: Configuration(htmlURL: htmlURL))
     }
 
-    /// Loads the HTML file into the embedded WebKit view.
-    private func loadHTML(at url: URL) {
-        isContentLoaded = false
-        let access = url.deletingLastPathComponent()
-        webView.loadFileURL(url, allowingReadAccessTo: access)
+    public override var description: String {
+        "HUD(html: \(name))"
     }
+
+    // MARK: Lifecycle
 
     /// Presents the HUD above other apps.
     public func show() {
@@ -141,6 +99,70 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         deliver(message)
     }
 
+    // MARK: - Private state
+
+    private static func makeWindow() -> (Window, WKWebView) {
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        let frame: NSRect
+        if let screen = screen {
+            let width = screen.frame.width / 2
+            let height = screen.frame.height / 2
+            let originX = screen.frame.midX - width / 2
+            let originY = screen.frame.midY - height / 2
+            frame = NSRect(x: originX, y: originY, width: width, height: height)
+        } else {
+            frame = NSRect(x: 0, y: 0, width: 600, height: 400)
+        }
+
+        let window = Window(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.backgroundColor = .clear
+        window.isOpaque = false
+        window.level = .floating
+        window.hasShadow = true
+        window.ignoresMouseEvents = false
+        window.collectionBehavior = [.transient, .fullScreenAuxiliary]
+
+        let content = NSView(frame: frame)
+        content.wantsLayer = true
+        content.layer?.cornerRadius = 12
+        content.layer?.masksToBounds = true
+        window.contentView = content
+
+        let webView = WKWebView(frame: content.bounds)
+        webView.autoresizingMask = [.width, .height]
+        content.addSubview(webView)
+
+        return (window, webView)
+    }
+
+    private final class Window: NSWindow {
+        override var canBecomeKey: Bool { true }
+        override var canBecomeMain: Bool { true }
+    }
+
+    private let window: Window
+    private let webView: WKWebView
+    private let configuration: Configuration
+    private let logger = LoggerService()
+    private var isContentLoaded = false
+
+    // MARK: - Message delivery
+
+    private enum MessageError: LocalizedError {
+        case encodingFailed
+
+        var errorDescription: String? {
+            "message is not UTF-8 encodable"
+        }
+    }
+
+    private func loadHTML(at url: URL) {
+        isContentLoaded = false
+        let access = url.deletingLastPathComponent()
+        webView.loadFileURL(url, allowingReadAccessTo: access)
+    }
+
     private func deliver(_ message: [String: Any]) {
         do {
             let script = try makeDeliveryScript(for: message)
@@ -166,25 +188,24 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
 
         return "window.handleHUDMessage(\(json));"
     }
+}
 
-    // MARK: - NSWindowDelegate
+// MARK: - Delegates
 
-    /// Hide the HUD whenever it loses key status.
+extension HUD: NSWindowDelegate {
     public func windowDidResignKey(_ notification: Notification) {
         hide()
     }
+}
 
-    // MARK: - WKNavigationDelegate
-
-    /// Report successful loads for debugging.
+extension HUD: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         logger.log(level: .info, message: "HUD loaded HTML")
         isContentLoaded = true
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        let message = "HUD failed navigation: \(error.localizedDescription)"
-        logger.log(level: .error, message: message)
+        logger.log(level: .error, message: "HUD failed navigation: \(error.localizedDescription)")
     }
 
     public func webView(
@@ -192,15 +213,10 @@ public final class HUD: NSObject, NSWindowDelegate, WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
-        let message = "HUD provisional failure: \(error.localizedDescription)"
-        logger.log(level: .error, message: message)
+        logger.log(level: .error, message: "HUD provisional failure: \(error.localizedDescription)")
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         isContentLoaded = false
-    }
-
-    public override var description: String {
-        return "HUD(html: \(name))"
     }
 }

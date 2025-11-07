@@ -35,7 +35,7 @@ public final class LoggerService {
         self.writer = writer
         self.clock = clock
         let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
+        dateFormatter.dateFormat = "HH:mm:ss.SSS"
         dateFormatter.locale = Locale(identifier: "en_US_POSIX")
         self.formatter = dateFormatter
     }
@@ -72,7 +72,7 @@ public final class LoggerService {
 
     private func write(level: Level, message: String) {
         let timestamp = formatter.string(from: clock())
-        writer("\(timestamp) \(level.symbol) [\(paddedContext)] \(message)")
+        writer("\(timestamp) \(level.symbol) \(paddedContext)\(message)")
     }
 
     private static func pad(_ string: String) -> String {

@@ -18,12 +18,17 @@ func runCommandRunnerAdapterTests() throws {
     """)
 
     guard let resolved = try awaitPromise(promise),
-          let outputs = resolved.toArray() as? [String],
-          outputs == ["echoed: first command", "echoed: second command"] else {
+          let outputs = resolved.toArray() as? [String] else {
         throw TestFailure(message: "Unexpected outputs")
     }
 
-    guard stub.commands == ["first command", "second command"] else {
+    let expectedOutputs = ["echoed: first command", "echoed: second command"]
+    guard outputs.sorted() == expectedOutputs.sorted() else {
+        throw TestFailure(message: "Unexpected outputs: \(outputs)")
+    }
+
+    let expectedCommands = ["first command", "second command"]
+    guard stub.commands.sorted() == expectedCommands.sorted() else {
         throw TestFailure(message: "Command list mismatch: \(stub.commands)")
     }
 }

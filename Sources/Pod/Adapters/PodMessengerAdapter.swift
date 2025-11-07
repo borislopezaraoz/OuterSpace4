@@ -6,20 +6,16 @@ import JavaScriptCore
 
 struct PodMessengerAdapter: JavaScriptAdapter {
     private let namespace: NSString = "pod"
-    private let bridge: PodMessengerBridge
+    private unowned let pod: Pod
 
-    init(bridge: PodMessengerBridge) {
-        self.bridge = bridge
+    init(pod: Pod) {
+        self.pod = pod
     }
 
     func register(in context: JSContext) {
-        let api = PodMessengerAPI(bridge: bridge)
+        let api = PodMessengerAPI(pod: pod)
         context.setObject(api, forKeyedSubscript: namespace)
     }
-}
-
-final class PodMessengerBridge {
-    weak var pod: Pod?
 }
 
 @objc private protocol PodMessengerAPIExports: JSExport {
@@ -27,22 +23,19 @@ final class PodMessengerBridge {
 }
 
 private final class PodMessengerAPI: NSObject, PodMessengerAPIExports {
-    private let bridge: PodMessengerBridge
+    private unowned let pod: Pod
 
-    init(bridge: PodMessengerBridge) {
-        self.bridge = bridge
+    init(pod: Pod) {
+        self.pod = pod
     }
 
     func emit(_ payload: JSValue) {
         guard let dictionary = payload.toDictionary() as? [String: Any] else {
-            DispatchQueue.main.async { [bridge] in
-                bridge.pod?.logScriptBridgeWarning("pod.emit expected an object payload")
-            }
             return
         }
 
-        DispatchQueue.main.async { [bridge] in
-            bridge.pod?.receiveScriptMessage(dictionary)
+        DispatchQueue.main.async { [pod] in
+            pod.receiveScriptMessage(dictionary)
         }
     }
 }

@@ -11,22 +11,18 @@ import JavaScriptCore
 public final class Pod: NSObject {
     // MARK: Public API
 
-    public let homeURL: URL
-    public let name: String
-
-    public var onScriptMessage: (([String: Any]) -> Void)?
+    private let homeURL: URL
+    private let name: String
 
     public init(homeURL: URL) throws {
         self.homeURL = homeURL
         self.name = homeURL.lastPathComponent
 
         runner = try Pod.prepareRunner()
-        messengerBridge = PodMessengerBridge()
 
         super.init()
 
-        runner.register(PodMessengerAdapter(bridge: messengerBridge))
-        messengerBridge.pod = self
+        runner.register(PodMessengerAdapter(pod: self))
         handleFunction = try Pod.loadHandle(from: runner, in: homeURL)
         discoverHUDs()
     }
@@ -76,7 +72,6 @@ public final class Pod: NSObject {
     private var handleFunction: JSValue!
     private var huds: [String: HUD] = [:]
     private let logger = LoggerService(context: "Pod")
-    private let messengerBridge: PodMessengerBridge
 
     // MARK: - Setup helpers
 
@@ -161,6 +156,13 @@ public final class Pod: NSObject {
               then.isObject else { return false }
         return true
     }
+
+    // MARK: - Script bridge
+
+    func receiveScriptMessage(_ message: [String: Any]) {
+        logger.info("Script message: \(message)")
+    }
+
 }
 
 // MARK: - Pod errors
@@ -182,16 +184,5 @@ public enum PodError: Error, CustomStringConvertible {
         case .invalidReturnValue:
             return "Pod returned a value that is not representable as JSON"
         }
-    }
-}
-
-extension Pod {
-    func receiveScriptMessage(_ message: [String: Any]) {
-        onScriptMessage?(message)
-        logger.info("Script message: \(message)")
-    }
-
-    func logScriptBridgeWarning(_ message: String) {
-        logger.warn(message)
     }
 }

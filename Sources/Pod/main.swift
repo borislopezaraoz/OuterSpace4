@@ -15,9 +15,6 @@ final class PodApp: NSObject, NSApplicationDelegate {
 
         do {
             pod = try Pod(homeURL: homeURL)
-            pod.onScriptMessage = { [weak self] message in
-                self?.logger.info("Script -> Pod message: \(message)")
-            }
             logger.info("\(pod!)")
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {

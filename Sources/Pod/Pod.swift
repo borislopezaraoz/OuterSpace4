@@ -44,21 +44,13 @@ public final class Pod {
             throw PodError.unableToEncodeMessage
         }
 
-        let result = handleFunction.call(withArguments: [jsMessage])
+        let resolved = resolvedValue(from: handleFunction.call(withArguments: [jsMessage]))
 
-        let valueToInspect: JSValue?
-
-        if let promise = result, isPromise(promise) {
-            valueToInspect = PromiseWaiter.waitForResolution(of: promise)
-        } else {
-            valueToInspect = result
-        }
-
-        guard let value = valueToInspect, !value.isUndefined else {
-            return nil
-        }
-
-        if value.isNull {
+        guard
+            let value = resolved,
+            !value.isUndefined,
+            !value.isNull
+        else {
             return nil
         }
 
@@ -117,6 +109,18 @@ public final class Pod {
               let then = value.objectForKeyedSubscript("then"),
               then.isObject else { return false }
         return true
+    }
+
+    private func resolvedValue(from value: JSValue?) -> JSValue? {
+        guard let value else {
+            return nil
+        }
+
+        if isPromise(value) {
+            return PromiseWaiter.waitForResolution(of: value)
+        }
+
+        return value
     }
 
 }

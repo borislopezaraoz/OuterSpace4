@@ -17,7 +17,17 @@ final class PodApp: NSObject, NSApplicationDelegate {
             pod = try Pod(homeURL: homeURL)
             logger.info("\(pod!)")
 
+            logger.info("sending message to pod.js")
+            do {
+                let response = try pod.send(["event": "swift-ping"])
+                logger.info("pod.js responded: \(response ?? [:])")
+            } catch {
+                logger.error("Failed to send message: \(error)")
+            }
+
+            logger.info("waiting 1 second before exit")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                self.logger.info("exiting pod runner")
                 NSApp.terminate(nil)
             }
         } catch {

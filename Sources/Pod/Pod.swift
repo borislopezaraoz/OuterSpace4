@@ -9,10 +9,16 @@ import JavaScriptCore
 
 @MainActor
 public final class Pod: NSObject {
-    // MARK: Public API
+    // MARK: Private state
 
     private let homeURL: URL
     private let name: String
+    private let runner: JSRunner
+    private var handleFunction: JSValue!
+    private var huds: [String: HUD] = [:]
+    private let logger = LoggerService(context: "Pod")
+
+    // MARK: Public API
 
     public init(homeURL: URL) throws {
         self.homeURL = homeURL
@@ -59,13 +65,6 @@ public final class Pod: NSObject {
         let entries = huds.values.map { "\($0)" }.joined(separator: ", ")
         return "Pod(name: \(name), huds: [\(entries)])"
     }
-
-    // MARK: - Private state
-
-    private let runner: JSRunner
-    private var handleFunction: JSValue!
-    private var huds: [String: HUD] = [:]
-    private let logger = LoggerService(context: "Pod")
 
     // MARK: - Setup helpers
 

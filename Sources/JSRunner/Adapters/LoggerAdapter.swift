@@ -9,6 +9,11 @@ import JavaScriptCore
 /// Adapter that exposes structured logging methods via the `log` namespace. Each method writes
 /// timestamped entries using `LoggerService`.
 public struct LoggerAdapter: JavaScriptAdapter {
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let service: LoggerService
+
     // MARK: Public API
 
     public init(
@@ -24,10 +29,6 @@ public struct LoggerAdapter: JavaScriptAdapter {
         context.setObject(api, forKeyedSubscript: namespace)
     }
 
-    // MARK: Private state
-
-    private let namespace: NSString
-    private let service: LoggerService
 }
 
 // MARK: - JavaScript surface

@@ -9,8 +9,6 @@ import WebKit
 
 @MainActor
 public final class HUD: NSObject {
-    // MARK: Public API
-
     public struct Configuration {
         public var htmlURL: URL
         public var transparency: CGFloat = 0.95
@@ -19,6 +17,16 @@ public final class HUD: NSObject {
             self.htmlURL = htmlURL
         }
     }
+
+    // MARK: Private state
+
+    private let window: Window
+    private let webView: WKWebView
+    private let configuration: Configuration
+    private let logger = LoggerService(context: "HUD")
+    private var isContentLoaded = false
+
+    // MARK: Public API
 
     public let name: String
 
@@ -44,7 +52,7 @@ public final class HUD: NSObject {
     }
 
     public override var description: String {
-        "HUD(html: \(name))"
+        "HUD(\(name))"
     }
 
     // MARK: Lifecycle
@@ -99,7 +107,7 @@ public final class HUD: NSObject {
         deliver(message)
     }
 
-    // MARK: - Private state
+    // MARK: - Private helpers
 
     private static func makeWindow() -> (Window, WKWebView) {
         let screen = NSScreen.main ?? NSScreen.screens.first
@@ -140,12 +148,6 @@ public final class HUD: NSObject {
         override var canBecomeKey: Bool { true }
         override var canBecomeMain: Bool { true }
     }
-
-    private let window: Window
-    private let webView: WKWebView
-    private let configuration: Configuration
-    private let logger = LoggerService(context: "HUD")
-    private var isContentLoaded = false
 
     // MARK: - Message delivery
 
@@ -197,7 +199,7 @@ extension HUD: NSWindowDelegate {
 
 extension HUD: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        logger.info("HUD loaded HTML")
+        logger.info("loaded \(configuration.htmlURL)")
         isContentLoaded = true
     }
 

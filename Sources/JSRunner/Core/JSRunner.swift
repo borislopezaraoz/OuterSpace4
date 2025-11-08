@@ -5,6 +5,10 @@ import JavaScriptCore
 // MARK: - JSRunner
 
 public final class JSRunner {
+    // MARK: Private state
+
+    private let context: JSContext
+
     // MARK: Public API
 
     public init(adapters: [JavaScriptAdapter] = []) throws {
@@ -78,10 +82,6 @@ public final class JSRunner {
         ])
         return runner
     }
-
-    // MARK: - Private state
-
-    private let context: JSContext
 }
 
 // MARK: - Errors

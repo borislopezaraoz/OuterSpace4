@@ -9,6 +9,11 @@ import JavaScriptCore
 /// Copy-friendly adapter that demonstrates the synchronous pattern:
 /// keep business logic inside `TemplateService` and expose it under a namespace.
 public struct TemplateAdapter: JavaScriptAdapter {
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let service: TemplateService
+
     // MARK: Public API
 
     public init(
@@ -24,10 +29,6 @@ public struct TemplateAdapter: JavaScriptAdapter {
         context.setObject(api, forKeyedSubscript: namespace)
     }
 
-    // MARK: Private state
-
-    private let namespace: NSString
-    private let service: TemplateService
 }
 
 // MARK: - JavaScript surface

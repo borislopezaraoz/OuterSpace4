@@ -8,6 +8,12 @@ import JavaScriptCore
 
 /// Adapter that exposes shell helpers to JavaScript. The namespace defaults to `cmd`.
 public struct CommandRunnerAdapter: JavaScriptAdapter {
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let service: CommandExecuting
+    private let queue: DispatchQueue
+
     // MARK: Public API
 
     public init(
@@ -25,11 +31,6 @@ public struct CommandRunnerAdapter: JavaScriptAdapter {
         context.setObject(api, forKeyedSubscript: namespace)
     }
 
-    // MARK: Private state
-
-    private let namespace: NSString
-    private let service: CommandExecuting
-    private let queue: DispatchQueue
 }
 
 // MARK: - JavaScript surface

@@ -7,6 +7,16 @@ import Foundation
 
 /// Formats log entries with timestamp, severity symbol, and message.
 public final class LoggerService {
+    // MARK: Private state
+
+    private static let minimumContextWidth = 10
+
+    private let paddedContext: String
+    private let writer: (String) -> Void
+    private let clock: () -> Date
+    private let formatter: DateFormatter
+    private let context: String
+
     // MARK: Public API
 
     public enum Level: String {
@@ -61,14 +71,6 @@ public final class LoggerService {
     }
 
     // MARK: Private state
-
-    private static let minimumContextWidth = 10
-
-    private let paddedContext: String
-    private let writer: (String) -> Void
-    private let clock: () -> Date
-    private let formatter: DateFormatter
-    private let context: String
 
     private func write(level: Level, message: String) {
         let timestamp = formatter.string(from: clock())

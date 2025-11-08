@@ -8,6 +8,12 @@ import JavaScriptCore
 
 /// Promise-based adapter that forwards single operations to an `AsyncProcessing` service.
 public struct AsyncTemplateAdapter: JavaScriptAdapter {
+    // MARK: Private state
+
+    private let namespace: NSString
+    private let queue: DispatchQueue
+    private let service: AsyncProcessing
+
     // MARK: Public API
 
     /// - Parameters:
@@ -30,11 +36,6 @@ public struct AsyncTemplateAdapter: JavaScriptAdapter {
         context.setObject(api, forKeyedSubscript: namespace)
     }
 
-    // MARK: Private state
-
-    private let namespace: NSString
-    private let queue: DispatchQueue
-    private let service: AsyncProcessing
 }
 
 // MARK: - JavaScript surface

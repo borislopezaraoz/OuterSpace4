@@ -40,10 +40,6 @@ public final class Pod: NSObject {
             throw PodError.unableToEncodeMessage
         }
 
-        guard let handleFunction else {
-            throw PodError.missingHandle
-        }
-
         let resolved = resolvedValue(from: handleFunction.call(withArguments: [jsMessage]))
 
         guard

@@ -56,14 +56,8 @@ public final class Pod: NSObject {
     }
 
     public override var description: String {
-        guard !huds.isEmpty else {
-            return "Pod(name: \(name), huds: none)"
-        }
-
-        let entries = huds
-            .sorted { $0.key < $1.key }
-            .map { key, hud in "\(key): \(hud)" }
-        return "Pod(name: \(name), huds: \(entries.joined(separator: ", ")))"
+        let entries = huds.values.map { "\($0)" }.joined(separator: ", ")
+        return "Pod(name: \(name), huds: [\(entries)])"
     }
 
     // MARK: - Private state

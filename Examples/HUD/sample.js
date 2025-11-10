@@ -18,6 +18,4 @@ window.handleHUDMessage = function (message) {
   target.textContent = lines.join("\n") || JSON.stringify(message);
 };
 
-if (window.log && window.log.info) {
-  window.log.info("HUD sample page loaded");
-}
+window.log.info("HUD sample page loaded");

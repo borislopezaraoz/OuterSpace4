@@ -74,6 +74,19 @@ run();
 
 Pods look for any `*.html` files in their home directory when they start. Each HTML file produces a hidden HUD window that can later be shown from the pod script. The `Examples/Pods/Windows` pod demonstrates this discovery behaviour.
 
+Pod scripts can send fire-and-forget messages back to Swift using `pod.emit(payload)`:
+
+```js
+pod.emit({ event: 'pod-ready' });
+
+async function handle(message) {
+  pod.emit({ event: 'handle', incoming: message });
+  // ...
+}
+```
+
+The pod runtime logs these messages and can react to them internally (e.g. showing HUDs, printing metrics, forwarding to other services). No response is returned to JavaScript—`emit` is intentionally one-way.
+
 Standalone HUDs (or the HUDs loaded by a pod) can now receive structured messages from Swift:
 
 ```swift

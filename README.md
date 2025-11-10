@@ -1,3 +1,5 @@
+codex resume 019a5921-2207-7af1-874e-cee98b301b54
+
 # RunJS
 
 Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes Swift functions to JavaScript, and keeps the Swift ⇄ JS boundary explicit via tiny “adapter” types.
@@ -96,6 +98,12 @@ hud.send(["title": "Message from Swift", "body": "Rendered by the webpage"])
 ```
 
 The HTML stack is expected to expose `window.handleHUDMessage(message)`. If it is missing the message send fails and is logged from Swift. Messages arrive as JavaScript objects converted from the Swift dictionaries you send.
+
+Every HUD page also receives a `window.log` helper (with `info`, `warn`, `error`, `debug`) that routes messages back into the Swift logger:
+
+```js
+log.info('HUD JS is ready');
+```
 
 ## Create your own adapter
 

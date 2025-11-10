@@ -24,6 +24,7 @@ public final class HUD: NSObject {
     private let webView: WKWebView
     private let configuration: Configuration
     private let logger = LoggerService(context: "HUD")
+    private let jsBridge: HUDJSBridge
     private var isContentLoaded = false
 
     // MARK: Public API
@@ -35,11 +36,17 @@ public final class HUD: NSObject {
         self.configuration = configuration
         self.name = configuration.htmlURL.lastPathComponent
 
-        let (window, webView) = HUD.makeWindow()
+        let userContentController = WKUserContentController()
+        let webConfiguration = WKWebViewConfiguration()
+        webConfiguration.userContentController = userContentController
+
+        let (window, webView) = HUD.makeWindow(configuration: webConfiguration)
         self.window = window
         self.webView = webView
+        self.jsBridge = HUDJSBridge(api: HUDDefaultJSAPI.make(logger: logger))
 
         super.init()
+        jsBridge.install(into: userContentController)
         window.delegate = self
         webView.navigationDelegate = self
         setTransparency(configuration.transparency)
@@ -109,7 +116,7 @@ public final class HUD: NSObject {
 
     // MARK: - Private helpers
 
-    private static func makeWindow() -> (Window, WKWebView) {
+    private static func makeWindow(configuration: WKWebViewConfiguration) -> (Window, WKWebView) {
         let screen = NSScreen.main ?? NSScreen.screens.first
         let frame: NSRect
         if let screen = screen {
@@ -137,7 +144,7 @@ public final class HUD: NSObject {
         content.layer?.masksToBounds = true
         window.contentView = content
 
-        let webView = WKWebView(frame: content.bounds)
+        let webView = WKWebView(frame: content.bounds, configuration: configuration)
         webView.autoresizingMask = [.width, .height]
         content.addSubview(webView)
 

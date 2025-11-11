@@ -4,13 +4,18 @@
 import Foundation
 
 enum HUDDefaultJSAPI {
-    static func make(logger: LoggerService) -> HUDJSAPI {
-        let providers: [HUDJSAPIProvider] = [
-            HUDLogAPIProvider(logger: logger)
+    static func make(logger: LoggerService) -> HUDJSNode {
+        let logEntries: [String: HUDJSNode] = [
+            "info": HUDJSNode.string { logger.info("[HUD JS] \($0)") },
+            "warn": HUDJSNode.string { logger.warn("[HUD JS] \($0)") },
+            "error": HUDJSNode.string { logger.error("[HUD JS] \($0)") },
+            "debug": HUDJSNode.string { logger.debug("[HUD JS] \($0)") }
         ]
 
-        return providers.reduce(into: [:]) { result, provider in
-            result.merge(provider.makeMappings(), uniquingKeysWith: { _, new in new })
-        }
+        let root: [String: HUDJSNode] = [
+            "log": .object(logEntries)
+        ]
+
+        return .object(root)
     }
 }

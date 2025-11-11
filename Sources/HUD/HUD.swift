@@ -43,7 +43,7 @@ public final class HUD: NSObject {
         let (window, webView) = HUD.makeWindow(configuration: webConfiguration)
         self.window = window
         self.webView = webView
-        self.jsBridge = HUDJSBridge(api: HUDDefaultJSAPI.make(logger: logger))
+        self.jsBridge = HUDJSBridge(root: HUDDefaultJSAPI.make(logger: logger))
 
         super.init()
         jsBridge.install(into: userContentController)

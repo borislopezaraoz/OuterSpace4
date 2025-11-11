@@ -7,11 +7,12 @@ import WebKit
 final class HUDJSBridge: NSObject, WKScriptMessageHandler {
     private static let handlerName = "hudBridge"
 
-    private let api: HUDJSAPI
+    private let root: HUDJSNode
+    private lazy var handlers: [String: ([Any]) -> Void] = root.flattened()
     private weak var controller: WKUserContentController?
 
-    init(api: HUDJSAPI) {
-        self.api = api
+    init(root: HUDJSNode) {
+        self.root = root
     }
 
     func install(into controller: WKUserContentController) {
@@ -31,56 +32,48 @@ final class HUDJSBridge: NSObject, WKScriptMessageHandler {
             let payload = message.body as? [String: Any],
             let key = payload["key"] as? String,
             let args = payload["args"] as? [Any],
-            let handler = api[key]
+            let handler = handlers[key]
         else {
             return
         }
 
-        handler.invoke(args)
+        handler(args)
     }
 
     // MARK: - Script bootstrap
 
     private func makeBootstrapScript() -> WKUserScript {
-        let namespaceMap = buildNamespaceMap()
-        let scriptBody = namespaceMap.map { namespace, functions in
-            let assignments = functions.map { function in
-                """
-                    \(function): (...args) => window.webkit.messageHandlers.\(Self.handlerName).postMessage({
-                        key: '\(namespace).\(function)',
-                        args
-                    })
-                """
-            }.joined(separator: ",\n")
-
-            return """
-                window.\(namespace) = window.\(namespace) || {};
-                Object.assign(window.\(namespace), {
-                \(assignments)
-                });
-            """
-        }.joined(separator: "\n")
-
+        let body = buildScript(for: root, currentPath: "window", keyPath: [])
         let script = """
         (function () {
             const handlers = window.webkit && window.webkit.messageHandlers;
             if (!handlers || !handlers.\(Self.handlerName)) {
                 return;
             }
-        \(scriptBody)
+        \(body)
         })();
         """
 
         return WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 
-    private func buildNamespaceMap() -> [String: [String]] {
-        var map: [String: [String]] = [:]
-        for key in api.keys {
-            let parts = key.split(separator: ".", maxSplits: 1).map(String.init)
-            guard parts.count == 2 else { continue }
-            map[parts[0], default: []].append(parts[1])
+    private func buildScript(for node: HUDJSNode, currentPath: String, keyPath: [String]) -> String {
+        switch node {
+        case .handler:
+            let key = keyPath.joined(separator: ".")
+            return """
+                \(currentPath) = (...args) => window.webkit.messageHandlers.\(Self.handlerName).postMessage({
+                    key: '\(key)',
+                    args
+                });
+            """
+        case .object(let entries):
+            return entries.map { name, child in
+                let path = "\(currentPath).\(name)"
+                var lines = "\(path) = \(path) || {};\n"
+                lines += buildScript(for: child, currentPath: path, keyPath: keyPath + [name])
+                return lines
+            }.joined(separator: "\n")
         }
-        return map
     }
 }

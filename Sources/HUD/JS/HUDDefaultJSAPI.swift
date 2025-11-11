@@ -5,11 +5,12 @@ import Foundation
 
 enum HUDDefaultJSAPI {
     static func make(logger: LoggerService) -> HUDJSAPI {
-        [
-            "log.info": HUDJSFunction.firstString { logger.info("[HUD JS] \($0)") },
-            "log.warn": HUDJSFunction.firstString { logger.warn("[HUD JS] \($0)") },
-            "log.error": HUDJSFunction.firstString { logger.error("[HUD JS] \($0)") },
-            "log.debug": HUDJSFunction.firstString { logger.debug("[HUD JS] \($0)") }
+        let providers: [HUDJSAPIProvider] = [
+            HUDLogAPIProvider(logger: logger)
         ]
+
+        return providers.reduce(into: [:]) { result, provider in
+            result.merge(provider.makeMappings(), uniquingKeysWith: { _, new in new })
+        }
     }
 }

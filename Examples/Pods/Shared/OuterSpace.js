@@ -1,10 +1,12 @@
-const handlers = window.webkit.messageHandlers;
-const send = (level) => (...args) => handlers.log.postMessage({
-    level,
-    message: args[0] ?? ''
-});
+const handlers = window.webkit && window.webkit.messageHandlers;
+if (!handlers || !handlers.OuterSpace) {
+  throw new Error("OuterSpace bridge missing");
+}
+const send = (service, method, args = {}) => {
+  handlers.OuterSpace.postMessage({ service, method, args });
+};
 window.log = window.log || {};
-window.log.info = send('info');
-window.log.warn = send('warn');
-window.log.error = send('error');
-window.log.debug = send('debug');
+window.log.info = (message) => send("log", "info", { message: message ?? "" });
+window.log.warn = (message) => send("log", "warn", { message: message ?? "" });
+window.log.error = (message) => send("log", "error", { message: message ?? "" });
+window.log.debug = (message) => send("log", "debug", { message: message ?? "" });

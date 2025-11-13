@@ -24,7 +24,7 @@ public final class HUD: NSObject {
     private let webView: WKWebView
     private let configuration: Configuration
     private let logger = LoggerService(context: "HUD")
-    private var jsAdapters: [HUDJSAdapter] = []
+    private var jsBridge: HUDOuterSpaceBridge?
     private var isContentLoaded = false
 
     // MARK: Public API
@@ -45,7 +45,7 @@ public final class HUD: NSObject {
         self.webView = webView
 
         super.init()
-        installAdapters(on: userContentController)
+        installBridge(on: userContentController)
         window.delegate = self
         webView.navigationDelegate = self
         setTransparency(configuration.transparency)
@@ -167,7 +167,7 @@ public final class HUD: NSObject {
 
     private func loadHTML(at url: URL) {
         isContentLoaded = false
-        let access = url.deletingLastPathComponent()
+        let access = url.deletingLastPathComponent().deletingLastPathComponent()
         webView.loadFileURL(url, allowingReadAccessTo: access)
     }
 
@@ -194,10 +194,11 @@ public final class HUD: NSObject {
         return "window.handleHUDMessage(\(json));"
     }
 
-    private func installAdapters(on controller: WKUserContentController) {
-        let adapters: [HUDJSAdapter] = [HUDLoggerJSAdapter(logger: logger)]
-        adapters.forEach { $0.install(on: controller) }
-        jsAdapters = adapters
+    private func installBridge(on controller: WKUserContentController) {
+        let services: [HUDJSServiceHandler] = [HUDLogService(logger: logger)]
+        let bridge = HUDOuterSpaceBridge(logger: logger, services: services)
+        bridge.install(on: controller)
+        jsBridge = bridge
     }
 }
 

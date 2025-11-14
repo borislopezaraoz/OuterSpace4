@@ -12,17 +12,16 @@ final class HUDLogService: HUDJSServiceHandler {
     }
 
     func handle(method: String, args: [String: Any]) {
-        let payload = args["message"] ?? NSNull()
-        let record: [String: Any] = ["HUD JS": payload]
+        let message = args["message"] ?? NSNull()
         switch method {
         case "warn":
-            logger.warn(record)
+            logger.warn(message)
         case "error":
-            logger.error(record)
+            logger.error(message)
         case "debug":
-            logger.debug(record)
+            logger.debug(message)
         default:
-            logger.info(record)
+            logger.info(message)
         }
     }
 }

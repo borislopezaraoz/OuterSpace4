@@ -29,7 +29,7 @@ public final class HUD: NSObject {
 
     // MARK: Public API
 
-    public let name: String
+    private let name: String
 
     /// Configures the backing window and kicks off the HTML load.
     public init(configuration: Configuration) {

@@ -20,6 +20,7 @@ public final class HUD: NSObject {
 
     // MARK: Private state
 
+    private let name: String
     private let window: Window
     private let webView: WKWebView
     private let configuration: Configuration
@@ -28,8 +29,6 @@ public final class HUD: NSObject {
     private var isContentLoaded = false
 
     // MARK: Public API
-
-    private let name: String
 
     /// Configures the backing window and kicks off the HTML load.
     public init(configuration: Configuration) {

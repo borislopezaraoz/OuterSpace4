@@ -1,5 +1,6 @@
 // Basic renderer that displays the latest message inside the HUD body.
-window.handleHUDMessage = function (message) {
+function handleHUDMessage(message) {
+  log.info("message received");
   const target = document.getElementById("message");
   if (!target) {
     return;
@@ -18,4 +19,4 @@ window.handleHUDMessage = function (message) {
   target.textContent = lines.join("\n") || JSON.stringify(message);
 };
 
-window.log.info("HUD sample page loaded");
+log.info("HUD sample page loaded");

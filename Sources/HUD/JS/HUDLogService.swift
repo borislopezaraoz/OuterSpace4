@@ -12,37 +12,17 @@ final class HUDLogService: HUDJSServiceHandler {
     }
 
     func handle(method: String, args: [String: Any]) {
-        let formatted = "[HUD JS] \(describe(args["message"]))"
+        let payload = args["message"] ?? NSNull()
+        let record: [String: Any] = ["HUD JS": payload]
         switch method {
         case "warn":
-            logger.warn(formatted)
+            logger.warn(record)
         case "error":
-            logger.error(formatted)
+            logger.error(record)
         case "debug":
-            logger.debug(formatted)
+            logger.debug(record)
         default:
-            logger.info(formatted)
+            logger.info(record)
         }
-    }
-
-    private func describe(_ value: Any?) -> String {
-        guard let value else { return "null" }
-
-        if let string = value as? String {
-            return string
-        }
-
-        if JSONSerialization.isValidJSONObject(value) {
-            if let data = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted]),
-               let text = String(data: data, encoding: .utf8) {
-                return text
-            }
-        }
-
-        if let array = value as? [Any] {
-            return array.map { String(describing: $0) }.joined(separator: ", ")
-        }
-
-        return String(describing: value)
     }
 }

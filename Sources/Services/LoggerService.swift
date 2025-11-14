@@ -51,28 +51,29 @@ public final class LoggerService {
     }
 
     /// Logs a debug message.
-    public func debug(_ message: String) {
-        write(level: .debug, message: message)
+    public func debug(_ value: Any?) {
+        write(level: .debug, value: value)
     }
 
     /// Logs an informational message.
-    public func info(_ message: String) {
-        write(level: .info, message: message)
+    public func info(_ value: Any?) {
+        write(level: .info, value: value)
     }
 
     /// Logs a warning message.
-    public func warn(_ message: String) {
-        write(level: .warn, message: message)
+    public func warn(_ value: Any?) {
+        write(level: .warn, value: value)
     }
 
     /// Logs an error message.
-    public func error(_ message: String) {
-        write(level: .error, message: message)
+    public func error(_ value: Any?) {
+        write(level: .error, value: value)
     }
 
     // MARK: Private state
 
-    private func write(level: Level, message: String) {
+    private func write(level: Level, value: Any?) {
+        let message = describe(value)
         let timestamp = formatter.string(from: clock())
         writer("\(timestamp) \(level.symbol) \(paddedContext)\(message)")
     }
@@ -82,5 +83,25 @@ public final class LoggerService {
         guard length < minimumContextWidth else { return string }
         let padding = String(repeating: " ", count: minimumContextWidth - length)
         return string + padding
+    }
+
+    private func describe(_ value: Any?) -> String {
+        guard let value else { return "null" }
+
+        if let string = value as? String { return string }
+
+        if let error = value as? Error { return error.localizedDescription }
+
+        if JSONSerialization.isValidJSONObject(value),
+           let data = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted]),
+           let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+
+        if let array = value as? [Any] {
+            return array.map { String(describing: $0) }.joined(separator: ", ")
+        }
+
+        return String(describing: value)
     }
 }

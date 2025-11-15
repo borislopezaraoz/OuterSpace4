@@ -1,6 +1,8 @@
 BUILD_DIR      := build
 HUD_MAIN       := Sources/HUD/main.swift
 HUD_BIN        := $(BUILD_DIR)/hud
+HUD_JS         := $(PWD)/Resources/HUD/OuterSpace.js
+RUN_ENV        := HUD_OUTERSPACE_JS=$(HUD_JS)
 COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '*/main.swift' | sort)
 JSRUNNER_MAIN  := Sources/JSRunner/main.swift
 JSRUNNER_BIN   := $(BUILD_DIR)/jsrunner
@@ -24,7 +26,7 @@ hud: $(HUD_BIN)
 
 # Build and run the full Swift test suite
 test: $(TEST_BIN)
-	@$(TEST_BIN)
+	@$(RUN_ENV) $(TEST_BIN)
 
 # Run both JSRunner example scripts (sync + async)
 jsrunner-examples: $(JSRUNNER_BIN)
@@ -33,11 +35,11 @@ jsrunner-examples: $(JSRUNNER_BIN)
 
 # Run the Windows pod example
 pods-examples: $(POD_BIN)
-	@$(POD_BIN)
+	@$(RUN_ENV) $(POD_BIN)
 
 # Run the sample HUD example
 hud-examples: $(HUD_BIN)
-	@$(HUD_BIN)
+	@$(RUN_ENV) $(HUD_BIN)
 
 # Remove all build artefacts
 clean:

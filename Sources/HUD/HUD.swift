@@ -25,7 +25,6 @@ public final class HUD: NSObject {
     private let webView: WKWebView
     private let configuration: Configuration
     private let logger: LoggerService
-    private let jsBridge: HUDJSBridge
     private var isContentLoaded = false
 
     // MARK: Public API
@@ -35,20 +34,15 @@ public final class HUD: NSObject {
         self.configuration = configuration
         self.name = configuration.htmlURL.lastPathComponent
         self.logger = LoggerService(context: "HUD/\(self.name)")
-        let userContentController = WKUserContentController()
-        let webConfiguration = WKWebViewConfiguration()
-        webConfiguration.userContentController = userContentController
-        self.jsBridge = HUDJSBridge(hudName: self.name, controller: userContentController)
-
-        let (window, webView) = HUD.makeWindow(configuration: webConfiguration)
-        self.window = window
-        self.webView = webView
-
+        self.window = HUD.buildWindow(configuration: configuration)
+        self.webView = HUD.buildWebView(
+            configuration: configuration,
+            hudName: self.name,
+            window: self.window
+        )
+        self.window.delegate = self
+        self.webView.navigationDelegate = self
         super.init()
-        window.delegate = self
-        webView.navigationDelegate = self
-        setTransparency(configuration.transparency)
-        loadHTML(at: configuration.htmlURL)
     }
 
     /// Convenience initializer for a single HTML file.
@@ -114,7 +108,7 @@ public final class HUD: NSObject {
 
     // MARK: - Private helpers
 
-    private static func makeWindow(configuration: WKWebViewConfiguration) -> (Window, WKWebView) {
+    private static func buildWindow(configuration: Configuration) -> Window {
         let screen = NSScreen.main ?? NSScreen.screens.first
         let frame: NSRect
         if let screen = screen {
@@ -135,6 +129,7 @@ public final class HUD: NSObject {
         window.hasShadow = true
         window.ignoresMouseEvents = false
         window.collectionBehavior = [.transient, .fullScreenAuxiliary]
+        window.alphaValue = configuration.transparency
 
         let content = NSView(frame: frame)
         content.wantsLayer = true
@@ -142,11 +137,26 @@ public final class HUD: NSObject {
         content.layer?.masksToBounds = true
         window.contentView = content
 
-        let webView = WKWebView(frame: content.bounds, configuration: configuration)
-        webView.autoresizingMask = [.width, .height]
-        content.addSubview(webView)
+        return window
+    }
 
-        return (window, webView)
+    private static func buildWebView(
+        configuration: Configuration,
+        hudName: String,
+        window: Window
+    ) -> WKWebView {
+        let controller = WKUserContentController()
+        _ = HUDJSBridge(hudName: hudName, controller: controller)
+        let webConfiguration = WKWebViewConfiguration()
+        webConfiguration.userContentController = controller
+
+        let bounds = window.contentView?.bounds ?? window.frame
+        let webView = WKWebView(frame: bounds, configuration: webConfiguration)
+        webView.autoresizingMask = [.width, .height]
+        window.contentView?.addSubview(webView)
+        let access = configuration.htmlURL.deletingLastPathComponent().deletingLastPathComponent()
+        webView.loadFileURL(configuration.htmlURL, allowingReadAccessTo: access)
+        return webView
     }
 
     private final class Window: NSWindow {
@@ -162,12 +172,6 @@ public final class HUD: NSObject {
         var errorDescription: String? {
             "message is not UTF-8 encodable"
         }
-    }
-
-    private func loadHTML(at url: URL) {
-        isContentLoaded = false
-        let access = url.deletingLastPathComponent().deletingLastPathComponent()
-        webView.loadFileURL(url, allowingReadAccessTo: access)
     }
 
     private func deliver(_ message: [String: Any]) {

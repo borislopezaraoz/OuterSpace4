@@ -46,6 +46,9 @@ public final class HUD: NSObject {
         self.webView = webView
 
         jsBridge.install(on: userContentController)
+        let outerSpaceScript = HUDOuterSpaceScript.load()
+        let script = WKUserScript(source: outerSpaceScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        userContentController.addUserScript(script)
 
         super.init()
 

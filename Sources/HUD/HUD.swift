@@ -40,9 +40,9 @@ public final class HUD: NSObject {
             hudName: self.name,
             window: self.window
         )
+        super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
-        super.init()
     }
 
     /// Convenience initializer for a single HTML file.

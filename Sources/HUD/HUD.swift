@@ -35,20 +35,16 @@ public final class HUD: NSObject {
         self.configuration = configuration
         self.name = configuration.htmlURL.lastPathComponent
         self.logger = LoggerService(context: "HUD/\(self.name)")
-        self.jsBridge = HUDJSBridge(hudName: self.name)
-
         let userContentController = WKUserContentController()
         let webConfiguration = WKWebViewConfiguration()
         webConfiguration.userContentController = userContentController
+        self.jsBridge = HUDJSBridge(hudName: self.name, controller: userContentController)
 
         let (window, webView) = HUD.makeWindow(configuration: webConfiguration)
         self.window = window
         self.webView = webView
 
-        jsBridge.install(on: userContentController)
         super.init()
-
-        userContentController.addUserScript(makeOuterSpaceScript())
         window.delegate = self
         webView.navigationDelegate = self
         setTransparency(configuration.transparency)
@@ -117,23 +113,6 @@ public final class HUD: NSObject {
     }
 
     // MARK: - Private helpers
-
-    private func makeOuterSpaceScript() -> WKUserScript {
-        let env = ProcessInfo.processInfo.environment
-        guard let path = env["HUD_OUTERSPACE_JS"] else {
-            fatalError("HUD_OUTERSPACE_JS is not set; cannot inject OuterSpace.js")
-        }
-
-        let url = URL(fileURLWithPath: path)
-        let source: String
-        do {
-            source = try String(contentsOf: url, encoding: .utf8)
-        } catch {
-            fatalError("Failed to read HUD_OUTERSPACE_JS at \(path): \(error)")
-        }
-
-        return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false)
-    }
 
     private static func makeWindow(configuration: WKWebViewConfiguration) -> (Window, WKWebView) {
         let screen = NSScreen.main ?? NSScreen.screens.first

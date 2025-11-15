@@ -146,7 +146,7 @@ public final class HUD: NSObject {
         window: Window
     ) -> WKWebView {
         let controller = WKUserContentController()
-        _ = HUDJSBridge(hudName: hudName, controller: controller)
+        _ = JSBridge(hudName: hudName, controller: controller)
         let webConfiguration = WKWebViewConfiguration()
         webConfiguration.userContentController = controller
 

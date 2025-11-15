@@ -1,21 +1,20 @@
-// HUDJSBridge.swift
+// JSBridge.swift
 // Central bridge that routes HUD JavaScript calls into Swift services.
 
 import Foundation
 import WebKit
 
-final class HUDJSBridge: NSObject, WKScriptMessageHandler {
+final class JSBridge: NSObject, WKScriptMessageHandler {
     private static let handlerName = "OuterSpace"
 
     private weak var controller: WKUserContentController?
     private let logger: LoggerService
-    private let services: [String: HUDJSServiceHandler]
+    private let jsLogger: LoggerService
 
     init(hudName: String, controller: WKUserContentController) {
         let bridgeLogger = LoggerService(context: "HUD/\(hudName)/JSBridge")
         self.logger = bridgeLogger
-        let logService = HUDLogService(logger: LoggerService(context: "HUD/\(hudName)/JS"))
-        services = [logService.service: logService]
+        self.jsLogger = LoggerService(context: "HUD/\(hudName)/JS")
         self.controller = controller
         super.init()
         controller.add(self, name: Self.handlerName)
@@ -38,12 +37,12 @@ final class HUDJSBridge: NSObject, WKScriptMessageHandler {
 
         let args = payload["args"] as? [String: Any] ?? [:]
 
-        guard let service = services[serviceName] else {
+        switch serviceName {
+        case "log":
+            handleLog(method: method, args: args)
+        default:
             logger.warn("Unknown HUD JS service: \(serviceName)")
-            return
         }
-
-        service.handle(method: method, args: args)
     }
 
     private static func makeOuterSpaceScript() -> WKUserScript {
@@ -61,5 +60,19 @@ final class HUDJSBridge: NSObject, WKScriptMessageHandler {
         }
 
         return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false)
+    }
+
+    private func handleLog(method: String, args: [String: Any]) {
+        let message = args["message"] ?? NSNull()
+        switch method {
+        case "warn":
+            jsLogger.warn(message)
+        case "error":
+            jsLogger.error(message)
+        case "debug":
+            jsLogger.debug(message)
+        default:
+            jsLogger.info(message)
+        }
     }
 }

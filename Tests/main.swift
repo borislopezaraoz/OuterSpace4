@@ -5,20 +5,6 @@ import Foundation
 
 @main
 struct TestMain {
-    static let jsRunnerTests: [(String, () throws -> Void)] = [
-        ("logger forwarding", runLoggerAdapterTests),
-        ("call template service from JS", runTemplateAdapterTests),
-        ("Promise.all with async template", runAsyncTemplateAdapterTests),
-        ("run shell commands concurrently", runCommandRunnerAdapterTests),
-        ("return values", runReturnValueTests),
-        ("promise returns", runReturnPromiseTests),
-        ("throw JS exception", runJavaScriptCoreErrorTests)
-    ]
-
-    static let podTests: [(String, () throws -> Void)] = [
-        ("pod handles messages", runPodTests)
-    ]
-
     static let serviceTests: [(String, () throws -> Void)] = [
         ("command runner service executes shell commands", runCommandRunnerServiceTests)
     ]
@@ -27,13 +13,7 @@ struct TestMain {
     static func main() {
         var failures = 0
 
-        print("== JSRunner Tests ==")
-        failures += runSuite(jsRunnerTests)
-
-        print("\n== Pod Tests ==")
-        failures += runSuite(podTests)
-
-        print("\n== Service Tests ==")
+        print("== Service Tests ==")
         failures += runSuite(serviceTests)
 
         if failures > 0 {

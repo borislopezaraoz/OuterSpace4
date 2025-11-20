@@ -1,132 +1,65 @@
-codex resume 019a5921-2207-7af1-874e-cee98b301b54
+# OuterSpace HUDs
 
-# RunJS
+OuterSpace is a minimal Swift + WebKit playground for building tiny on-screen HUDs with HTML/CSS/JS while keeping Swift services (logging, command execution, etc.) available through a thin bridge.
 
-Minimal Swift + JavaScriptCore harness that evaluates JavaScript files, exposes Swift functions to JavaScript, and keeps the Swift ⇄ JS boundary explicit via tiny “adapter” types.
+Each HUD is just an `.html` file living under `OUTERSPACE_HOME`. When the helper app launches it loads every HTML file in that folder, shows one floating window per file, and exposes a simple message channel between Swift and the page.
 
 ## Layout
 
-- `Sources/JSRunner/Core/`
-  - `JavaScriptAdapter.swift` – protocol every adapter implements.
-  - `JSRunner.swift` – thin wrapper around `JSContext`.
-- `Sources/JSRunner/Adapters/`
-  - `LoggerAdapter.swift` – bridges to `LoggerService`.
-  - `CommandRunnerAdapter.swift` – bridges to `CommandRunnerService` and returns Promises.
-  - `TemplateAdapter.swift` – synchronous starter that bridges to `TemplateService`.
-  - `AsyncTemplateAdapter.swift` – Promise-based starter that bridges to `AsyncProcessorService` (replace with your own async service).
-- `Sources/Services/`
-  - `LoggerService.swift` – formats timestamped log lines.
-  - `CommandRunnerService.swift` – runs shell commands and returns their output.
-  - `TemplateService.swift` – tiny synchronous demonstration service.
-  - `AsyncProcessorService.swift` – simple async example used by `AsyncTemplateAdapter`.
-- `Sources/JSRunner/main.swift` – CLI entry point that registers adapters and runs a script file.
-- `Sources/Pod/` – pod runtime that keeps a JavaScript context alive and preloads HUDs.
-- `Sources/HUD/` – reusable overlay window component plus a sample runner.
-- `Sources/Services/` – shared Swift services used by adapters and pods.
-- `Tests/main.swift` – lightweight harness that executes JSRunner and pod tests.
-- `Tests/TestUtilities.swift` – helpers for the manual tests.
-- `Examples/JSRunner` – ready-to-run JavaScript snippets (`sync_example.js`, `async_example.js`).
-- `Examples/Pods` – sample pods (`Greeter`, `Windows`).
-- `Makefile` – helper commands for building, testing, and running.
+- `Sources/HUD/` – HUD window, JS bridge, and the helper `main.swift` that enumerates pods from `OUTERSPACE_HOME`.
+- `Sources/Services/` – shared Swift services (logger, command runner, async helpers) that HUDs can invoke through adapters.
+- `Pods/` – sample pod home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`.
+- `Tests/` – tiny manual harness that currently exercises the command runner service.
+- `Makefile` – convenience targets for building, testing, and launching the helper.
 
 ## Quick start
 
 ```sh
-# Build binaries
-make jsrunner
-make pod
+# Build the helper app
 make hud
 
-# Run bundled examples
-make jsrunner-examples
-make pods-examples
+# Run the sample pods (uses Pods/ as OUTERSPACE_HOME)
 make hud-examples
 
-# Execute the manual test harness
+# Execute the tiny service test suite
 make test
 ```
 
-The CLI exposes, by default:
+The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/Pods` for convenience; point it at your own directory when you create new HUDs.
 
-```js
-// Synchronous example
-log.info('Sync example starting');
-const greeting = template.example();
-log.debug(`Template produced: ${greeting}`);
-({ status: 'sync-complete', greeting, timestamp: Date.now() });
+## Creating a pod
 
-// Async example
-async function run() {
-  const [first, second] = await Promise.all([
-    cmd.run('echo async-hello'),
-    cmd.run('echo async-world')
-  ]);
-  log.debug(`First command: ${first.output}`);
-  log.debug(`Second command: ${second.output}`);
-  const processed = await Promise.all([
-    asyncTemplate.process('one'),
-    asyncTemplate.process('two')
-  ]);
-  return { status: 'async-complete', commands: [first.output, second.output], processed };
-}
-run();
-```
+1. Create an HTML file under your pod home (the folder pointed at by `OUTERSPACE_HOME`).
+2. Include `OuterSpace.js` (the shared helper) with a relative path:
+   ```html
+   <script src="OuterSpace.js"></script>
+   ```
+3. Define `window.handlePodMessage = function (message) { ... }` so Swift can send payloads into your page.
+4. Use `window.log.debug/info/warn/error` (provided by `OuterSpace.js`) to log back to Swift:
+   ```js
+   window.log.info('HUD is alive');
+   ```
+5. Start the helper (`make hud-examples` or `OUTERSPACE_HOME=/path/to/pods build/hud`). One HUD window appears per HTML file.
 
-## Pods and HUDs
+Every page is loaded via `WKWebView.loadFileURL`, so standard relative paths work for scripts and assets living next to the HTML file. HUD windows float above other apps and can be styled freely with CSS.
 
-Pods look for any `*.html` files in their home directory when they start. Each HTML file produces a hidden HUD window that can later be shown from the pod script. The `Examples/Pods/Windows` pod demonstrates this discovery behaviour.
+## Messaging from Swift
 
-Pod scripts can send fire-and-forget messages back to Swift using `pod.emit(payload)`:
-
-```js
-pod.emit({ event: 'pod-ready' });
-
-async function handle(message) {
-  pod.emit({ event: 'handle', incoming: message });
-  // ...
-}
-```
-
-The pod runtime logs these messages and can react to them internally (e.g. showing HUDs, printing metrics, forwarding to other services). No response is returned to JavaScript—`emit` is intentionally one-way.
-
-Standalone HUDs (or the HUDs loaded by a pod) can now receive structured messages from Swift:
+Swift can send any JSON-serializable dictionary to a HUD:
 
 ```swift
-let hud = HUD(htmlURL: html)
-hud.show()
-hud.send(["title": "Message from Swift", "body": "Rendered by the webpage"])
+hud.send(["event": "tick", "payload": 42])
 ```
 
-The HTML stack is expected to expose `window.handlePodMessage(message)`. If it is missing the message send fails and is logged from Swift. Messages arrive as JavaScript objects converted from the Swift dictionaries you send.
+The page receives the payload through your `handlePodMessage` implementation. Errors are logged if the handler is missing or raises an exception.
 
-If you include the shared helper script (see `Examples/Pods/Windows/hud.js`), every HUD page gains a `window.log` helper (`info`, `warn`, `error`, `debug`) that routes messages back into the Swift logger:
+## Messaging from JavaScript
 
-```js
-log.info('HUD JS is ready');
-```
+`OuterSpace.js` exposes a single `send(service, method, args)` helper rooted in `window.log.*`. Today only log forwarding is wired up, but the same pattern will be used for other services (command runner, pod-to-pod messaging, etc.). You can inspect `Pods/OuterSpace.js` to see exactly what gets posted to Swift (`{ service, method, args }`).
 
-## Create your own adapter
+## Tests
 
-Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. To add a new bridge:
-
-1. Copy `TemplateAdapter.swift` (or `CommandRunnerAdapter.swift` if you prefer a production-focused example).
-2. Create a service object that contains the actual Swift functionality.
-3. Inject that service into the adapter initializer.
-4. Return Promises from adapter methods if the work is asynchronous (see `CommandRunnerAdapter` / `AsyncTemplateAdapter`).
-5. Register the adapter:
-   ```swift
-   let runner = try JSRunner()
-   runner.register([
-       LoggerAdapter(service: LoggerService(context: "CLI")),
-       CommandRunnerAdapter(),
-       TemplateAdapter(service: TemplateService()),
-       AsyncTemplateAdapter(),
-       MyNewAdapter()
-   ])
-   ```
-6. Extend the manual test harness in `Tests/main.swift` so future readers understand how the adapter is meant to be used.
-
-> **Tip:** Keep adapters focused—one Swift “service” per adapter. That way developers can glance at the folder and immediately see what JavaScript globals exist.
+`make test` builds a tiny harness that currently exercises `CommandRunnerService`. As more services are bridged into HUDs, add matching tests under `Tests/Services/` so behaviour stays well documented.
 
 ## Clean up
 
@@ -134,4 +67,4 @@ Adapters live in `Sources/JSRunner/Adapters/` and each file is self-contained. T
 make clean
 ```
 
-Removes the `build/` directory.
+Removes the `build/` products.

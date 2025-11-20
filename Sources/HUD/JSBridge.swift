@@ -72,14 +72,8 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     // MARK: Script injection
 
     private static func outerSpaceScript() -> WKUserScript {
-        guard let path = ProcessInfo.processInfo.environment["HUD_OUTERSPACE_JS"] else {
-            fatalError("HUD_OUTERSPACE_JS is not set")
-        }
-
-        guard let source = try? String(contentsOfFile: path, encoding: .utf8) else {
-            fatalError("Failed to read HUD_OUTERSPACE_JS at \(path)")
-        }
-
-        return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false)
+        // In the new model OuterSpace.js is included directly by the page,
+        // but keep a noop script in case older pages omit it.
+        return WKUserScript(source: "", injectionTime: .atDocumentStart, forMainFrameOnly: false)
     }
 }

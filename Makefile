@@ -1,8 +1,6 @@
 BUILD_DIR      := build
 HUD_MAIN       := Sources/HUD/main.swift
 HUD_BIN        := $(BUILD_DIR)/hud
-HUD_JS         := $(PWD)/Resources/HUD/OuterSpace.js
-RUN_ENV        := HUD_OUTERSPACE_JS=$(HUD_JS)
 COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '*/main.swift' | sort)
 JSRUNNER_MAIN  := Sources/JSRunner/main.swift
 JSRUNNER_BIN   := $(BUILD_DIR)/jsrunner
@@ -10,6 +8,8 @@ POD_MAIN       := Sources/Pod/main.swift
 POD_BIN        := $(BUILD_DIR)/pod-runner
 TEST_SOURCES   := $(shell find Tests -type f -name '*.swift' | sort)
 TEST_BIN       := $(BUILD_DIR)/tests
+PODS_HOME      := $(PWD)/Pods
+RUN_ENV        := OUTERSPACE_HOME=$(PODS_HOME)
 
 # USER FACING TARGETS
 

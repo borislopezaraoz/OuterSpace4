@@ -97,7 +97,7 @@ hud.show()
 hud.send(["title": "Message from Swift", "body": "Rendered by the webpage"])
 ```
 
-The HTML stack is expected to expose `window.handleHUDMessage(message)`. If it is missing the message send fails and is logged from Swift. Messages arrive as JavaScript objects converted from the Swift dictionaries you send.
+The HTML stack is expected to expose `window.handlePodMessage(message)`. If it is missing the message send fails and is logged from Swift. Messages arrive as JavaScript objects converted from the Swift dictionaries you send.
 
 If you include the shared helper script (see `Examples/Pods/Windows/hud.js`), every HUD page gains a `window.log` helper (`info`, `warn`, `error`, `debug`) that routes messages back into the Swift logger:
 

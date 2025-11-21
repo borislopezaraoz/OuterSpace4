@@ -13,9 +13,9 @@ public final class HUD: NSObject {
     // MARK: Private state
 
     private let name: String
+    private let log: LoggerService
     private let window: Window
     private let webView: WKWebView
-    private let log: LoggerService
     private let bridge: JSBridge
     private var isReady = false
 
@@ -26,7 +26,7 @@ public final class HUD: NSObject {
         self.name = htmlURL.lastPathComponent
         self.log = LoggerService(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow()
-        (self.webView, self.bridge) = HUD.buildWebView(self.window, self.name, htmlURL)
+        (self.webView, self.bridge) = HUD.buildWebView(htmlURL, self.name, self.window)
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
@@ -124,9 +124,9 @@ public final class HUD: NSObject {
     }
 
     private static func buildWebView(
-        _ window: Window,
+        _ htmlURL: URL,
         _ name: String,
-        _ htmlURL: URL
+        _ window: Window
     ) -> (webView: WKWebView, bridge: JSBridge) {
         let userContentController = WKUserContentController()
         let webConfiguration = WKWebViewConfiguration()

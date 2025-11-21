@@ -4,22 +4,8 @@
     <meta charset="utf-8" />
     <title>Sample HUD</title>
     <script src="OuterSpace.js"></script>
-    <script>
-      window.handleOuterSpaceMessage = function (message) {
-        const text = JSON.stringify(message);
-        window.log.info(`Received: ${text}`);
-        const box = document.getElementById('messages');
-        box.textContent = text;
-      };
-
-      window.addEventListener('DOMContentLoaded', () => {
-        window.log.info('HUD sample loaded');
-      });
-    </script>
-    <style>
-      body { font-family: sans-serif; margin: 24px; }
-      #messages { margin-top: 16px; padding: 12px; border: 1px solid #ccc; }
-    </style>
+    <script src="sample.js" defer></script>
+    <link rel="stylesheet" href="sample.css" />
   </head>
   <body>
     <h1>Sample HUD</h1>

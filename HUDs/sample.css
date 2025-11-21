@@ -1,0 +1,10 @@
+body {
+  font-family: sans-serif;
+  margin: 24px;
+}
+
+#messages {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #ccc;
+}

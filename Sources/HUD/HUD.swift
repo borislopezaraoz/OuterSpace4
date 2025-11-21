@@ -36,13 +36,15 @@ public final class HUD: NSObject {
         self.name = configuration.htmlURL.lastPathComponent
         self.log = LoggerService(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow(configuration: configuration)
-        let webView = HUD.buildWebView(
+        let userContentController = WKUserContentController()
+        let webConfiguration = WKWebViewConfiguration()
+        webConfiguration.userContentController = userContentController
+        self.bridge = JSBridge(hudName: self.name, controller: userContentController)
+        self.webView = HUD.buildWebView(
             configuration: configuration,
-            hudName: self.name,
+            webConfiguration: webConfiguration,
             window: self.window
         )
-        self.webView = webView
-        self.bridge = JSBridge(hudName: self.name, controller: webView.configuration.userContentController)
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
@@ -146,14 +148,9 @@ public final class HUD: NSObject {
 
     private static func buildWebView(
         configuration: Configuration,
-        hudName: String,
+        webConfiguration: WKWebViewConfiguration,
         window: Window
     ) -> WKWebView {
-        let controller = WKUserContentController()
-        _ = JSBridge(hudName: hudName, controller: controller)
-        let webConfiguration = WKWebViewConfiguration()
-        webConfiguration.userContentController = controller
-
         let bounds = window.contentView?.bounds ?? window.frame
         let webView = WKWebView(frame: bounds, configuration: webConfiguration)
         webView.autoresizingMask = [.width, .height]

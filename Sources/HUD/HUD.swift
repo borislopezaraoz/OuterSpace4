@@ -1,5 +1,5 @@
 // HUD.swift
-// Floating WebKit window that renders pod-provided HTML overlays.
+// Floating WebKit window that renders user-provided HTML overlays.
 
 import AppKit
 import Foundation

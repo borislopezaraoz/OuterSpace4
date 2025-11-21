@@ -6,9 +6,9 @@ Each HUD is just an `.html` file living under `OUTERSPACE_HOME`. When the helper
 
 ## Layout
 
-- `Sources/HUD/` – HUD window, JS bridge, and the helper `main.swift` that enumerates pods from `OUTERSPACE_HOME`.
-- `Sources/Services/` – shared Swift services (logger, command runner, async helpers) that HUDs can invoke through adapters.
-- `Pods/` – sample pod home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`.
+- `Sources/HUD/` – HUD window, JS bridge, and the helper `main.swift` that enumerates HUDs from `OUTERSPACE_HOME`.
+- `Sources/Services/` – shared Swift services (logger, command runner) that HUDs can invoke through adapters.
+- `Pods/` – sample HUD home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`.
 - `Tests/` – tiny manual harness that currently exercises the command runner service.
 - `Makefile` – convenience targets for building, testing, and launching the helper.
 
@@ -18,7 +18,7 @@ Each HUD is just an `.html` file living under `OUTERSPACE_HOME`. When the helper
 # Build the helper app
 make hud
 
-# Run the sample pods (uses Pods/ as OUTERSPACE_HOME)
+# Run the sample HUDs (uses Pods/ as OUTERSPACE_HOME)
 make hud-examples
 
 # Execute the tiny service test suite
@@ -27,9 +27,9 @@ make test
 
 The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/Pods` for convenience; point it at your own directory when you create new HUDs.
 
-## Creating a pod
+## Creating a HUD
 
-1. Create an HTML file under your pod home (the folder pointed at by `OUTERSPACE_HOME`).
+1. Create an HTML file under your HUD home (the folder pointed at by `OUTERSPACE_HOME`).
 2. Include `OuterSpace.js` (the shared helper) with a relative path:
    ```html
    <script src="OuterSpace.js"></script>
@@ -39,7 +39,7 @@ The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/Pods` for
    ```js
    window.log.info('HUD is alive');
    ```
-5. Start the helper (`make hud-examples` or `OUTERSPACE_HOME=/path/to/pods build/hud`). One HUD window appears per HTML file.
+5. Start the helper (`make hud-examples` or `OUTERSPACE_HOME=/path/to/huds build/hud`). One HUD window appears per HTML file.
 
 Every page is loaded via `WKWebView.loadFileURL`, so standard relative paths work for scripts and assets living next to the HTML file. HUD windows float above other apps and can be styled freely with CSS.
 
@@ -55,7 +55,7 @@ The page receives the payload through your `handlePodMessage` implementation. Er
 
 ## Messaging from JavaScript
 
-`OuterSpace.js` exposes a single `send(service, method, args)` helper rooted in `window.log.*`. Today only log forwarding is wired up, but the same pattern will be used for other services (command runner, pod-to-pod messaging, etc.). You can inspect `Pods/OuterSpace.js` to see exactly what gets posted to Swift (`{ service, method, args }`).
+`OuterSpace.js` exposes a single `send(service, method, args)` helper rooted in `window.log.*`. Today only log forwarding is wired up, but the same pattern will be used for other services (command runner, HUD-to-HUD messaging, etc.). You can inspect `Pods/OuterSpace.js` to see exactly what gets posted to Swift (`{ service, method, args }`).
 
 ## Tests
 

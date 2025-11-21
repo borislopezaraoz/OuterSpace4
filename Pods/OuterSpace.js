@@ -1,5 +1,5 @@
 // OuterSpace.js
-// Minimal bridge helper expected to be included by every pod HTML.
+// Minimal bridge helper expected to be included by every HUD HTML.
 
 (function () {
   const handler = window.webkit?.messageHandlers?.OuterSpace;
@@ -19,5 +19,5 @@
     error(message) { send('log', 'error', { message }); }
   };
 
-  // Placeholder for future services (e.g., command runner, pod messaging).
+  // Placeholder for future services (e.g., command runner, HUD-to-HUD messaging).
 })();

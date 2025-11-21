@@ -9,14 +9,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let home = try Self.resolvePodsHome()
-            let podHTML = try Self.discoverPods(in: home)
-            guard !podHTML.isEmpty else {
-                print("No pods found in \(home.path)")
+            let hudHTML = try Self.discoverHUDs(in: home)
+            guard !hudHTML.isEmpty else {
+                print("No HUDs found in \(home.path)")
                 NSApp.terminate(nil)
                 return
             }
 
-            huds = podHTML.map { HUD(htmlURL: $0) }
+            huds = hudHTML.map { HUD(htmlURL: $0) }
             huds.forEach { hud in
                 print("Loaded \(hud)")
                 hud.show()
@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return url
     }
 
-    private static func discoverPods(in home: URL) throws -> [URL] {
+    private static func discoverHUDs(in home: URL) throws -> [URL] {
         let entries = try FileManager.default.contentsOfDirectory(
             at: home,
             includingPropertiesForKeys: nil,

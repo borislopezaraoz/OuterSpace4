@@ -2,10 +2,10 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Sample Pod</title>
+    <title>Sample HUD</title>
     <script src="OuterSpace.js"></script>
     <script>
-      window.handlePodMessage = function (message) {
+      window.handleOuterSpaceMessage = function (message) {
         const text = JSON.stringify(message);
         window.log.info(`Received: ${text}`);
         const box = document.getElementById('messages');

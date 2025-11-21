@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
-            let home = try Self.resolvePodsHome()
+            let home = try Self.resolveHUDHome()
             let hudHTML = try Self.discoverHUDs(in: home)
             guard !hudHTML.isEmpty else {
                 print("No HUDs found in \(home.path)")
@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private static func resolvePodsHome() throws -> URL {
+    private static func resolveHUDHome() throws -> URL {
         guard let path = ProcessInfo.processInfo.environment["OUTERSPACE_HOME"], !path.isEmpty else {
             throw RunnerError.missingHome
         }

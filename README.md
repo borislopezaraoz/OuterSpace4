@@ -8,7 +8,7 @@ Each HUD is just an `.html` file living under `OUTERSPACE_HOME`. When the helper
 
 - `Sources/HUD/` – HUD window, JS bridge, and the helper `main.swift` that enumerates HUDs from `OUTERSPACE_HOME`.
 - `Sources/Services/` – shared Swift services (logger, command runner) that HUDs can invoke through adapters.
-- `Pods/` – sample HUD home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`.
+- `HUDs/` – sample HUD home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`.
 - `Tests/` – tiny manual harness that currently exercises the command runner service.
 - `Makefile` – convenience targets for building, testing, and launching the helper.
 
@@ -18,14 +18,14 @@ Each HUD is just an `.html` file living under `OUTERSPACE_HOME`. When the helper
 # Build the helper app
 make hud
 
-# Run the sample HUDs (uses Pods/ as OUTERSPACE_HOME)
+# Run the sample HUDs (uses HUDs/ as OUTERSPACE_HOME)
 make hud-examples
 
 # Execute the tiny service test suite
 make test
 ```
 
-The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/Pods` for convenience; point it at your own directory when you create new HUDs.
+The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/HUDs` for convenience; point it at your own directory when you create new HUDs.
 
 ## Creating a HUD
 
@@ -34,7 +34,7 @@ The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/Pods` for
    ```html
    <script src="OuterSpace.js"></script>
    ```
-3. Define `window.handlePodMessage = function (message) { ... }` so Swift can send payloads into your page.
+3. Define `window.handleOuterSpaceMessage = function (message) { ... }` so Swift can send payloads into your page.
 4. Use `window.log.debug/info/warn/error` (provided by `OuterSpace.js`) to log back to Swift:
    ```js
    window.log.info('HUD is alive');
@@ -51,11 +51,11 @@ Swift can send any JSON-serializable dictionary to a HUD:
 hud.send(["event": "tick", "payload": 42])
 ```
 
-The page receives the payload through your `handlePodMessage` implementation. Errors are logged if the handler is missing or raises an exception.
+The page receives the payload through your `handleOuterSpaceMessage` implementation. Errors are logged if the handler is missing or raises an exception.
 
 ## Messaging from JavaScript
 
-`OuterSpace.js` exposes a single `send(service, method, args)` helper rooted in `window.log.*`. Today only log forwarding is wired up, but the same pattern will be used for other services (command runner, HUD-to-HUD messaging, etc.). You can inspect `Pods/OuterSpace.js` to see exactly what gets posted to Swift (`{ service, method, args }`).
+`OuterSpace.js` exposes a single `send(service, method, args)` helper rooted in `window.log.*`. Today only log forwarding is wired up, but the same pattern will be used for other services (command runner, HUD-to-HUD messaging, etc.). You can inspect `HUDs/OuterSpace.js` to see exactly what gets posted to Swift (`{ service, method, args }`).
 
 ## Tests
 

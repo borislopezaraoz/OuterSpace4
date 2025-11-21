@@ -194,7 +194,7 @@ public final class HUD: NSObject {
             throw MessageError.encodingFailed
         }
 
-        return "window.handlePodMessage(\(json));"
+        return "window.handleOuterSpaceMessage(\(json));"
     }
 
 }

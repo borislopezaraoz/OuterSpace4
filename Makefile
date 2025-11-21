@@ -4,8 +4,8 @@ HUD_BIN        := $(BUILD_DIR)/hud
 COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '*/main.swift' | sort)
 TEST_SOURCES   := $(shell find Tests -type f -name '*.swift' | sort)
 TEST_BIN       := $(BUILD_DIR)/tests
-PODS_HOME      := $(PWD)/Pods
-RUN_ENV        := OUTERSPACE_HOME=$(PODS_HOME)
+HUDS_HOME      := $(PWD)/HUDs
+RUN_ENV        := OUTERSPACE_HOME=$(HUDS_HOME)
 
 # USER FACING TARGETS
 

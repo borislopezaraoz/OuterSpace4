@@ -21,9 +21,9 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
 
     // MARK: Lifecycle
 
-    init(hudName: String, controller: WKUserContentController) {
-        self.log = LoggerService(context: "HUD/\(hudName)/JSBridge")
-        self.jsLog = LoggerService(context: "HUD/\(hudName)/JS")
+    init(name: String, controller: WKUserContentController) {
+        self.log = LoggerService(context: "HUD/\(name)/JSBridge")
+        self.jsLog = LoggerService(context: "HUD/\(name)/JS")
         self.controller = controller
         super.init()
 

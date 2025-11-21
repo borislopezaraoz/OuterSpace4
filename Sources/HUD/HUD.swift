@@ -9,21 +9,12 @@ import WebKit
 
 @MainActor
 public final class HUD: NSObject {
-    public struct Configuration {
-        public var htmlURL: URL
-        public var transparency: CGFloat = 0.95
-
-        public init(htmlURL: URL) {
-            self.htmlURL = htmlURL
-        }
-    }
 
     // MARK: Private state
 
     private let name: String
     private let window: Window
     private let webView: WKWebView
-    private let configuration: Configuration
     private let log: LoggerService
     private let bridge: JSBridge
     private var isReady = false
@@ -31,26 +22,15 @@ public final class HUD: NSObject {
     // MARK: Public API
 
     /// Configures the backing window and kicks off the HTML load.
-    public init(configuration: Configuration) {
-        self.configuration = configuration
-        self.name = configuration.htmlURL.lastPathComponent
+    public init(htmlURL: URL) {
+        self.name = htmlURL.lastPathComponent
         self.log = LoggerService(context: "HUD/\(self.name)")
-        self.window = HUD.buildWindow(configuration: configuration)
-        let components = HUD.buildWebView(
-            configuration: configuration,
-            window: self.window
-        )
-        self.webView = components.webView
-        self.bridge = components.bridge
+        self.window = HUD.buildWindow()
+        (self.webView, self.bridge) = HUD.buildWebView(self.window, self.name, htmlURL)
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
-        components.bridge.delegate = self
-    }
-
-    /// Convenience initializer for a single HTML file.
-    public convenience init(htmlURL: URL) {
-        self.init(configuration: Configuration(htmlURL: htmlURL))
+        self.bridge.delegate = self
     }
 
     public override var description: String {
@@ -111,7 +91,7 @@ public final class HUD: NSObject {
 
     // MARK: - Private helpers
 
-    private static func buildWindow(configuration: Configuration) -> Window {
+    private static func buildWindow() -> Window {
         let screen = NSScreen.main ?? NSScreen.screens.first
         let frame: NSRect
         if let screen = screen {
@@ -132,7 +112,7 @@ public final class HUD: NSObject {
         window.hasShadow = true
         window.ignoresMouseEvents = false
         window.collectionBehavior = [.transient, .fullScreenAuxiliary]
-        window.alphaValue = configuration.transparency
+        window.alphaValue = 0.85
 
         let content = NSView(frame: frame)
         content.wantsLayer = true
@@ -144,21 +124,20 @@ public final class HUD: NSObject {
     }
 
     private static func buildWebView(
-        configuration: Configuration,
-        window: Window
+        _ window: Window,
+        _ name: String,
+        _ htmlURL: URL
     ) -> (webView: WKWebView, bridge: JSBridge) {
-
         let userContentController = WKUserContentController()
         let webConfiguration = WKWebViewConfiguration()
         webConfiguration.userContentController = userContentController
-        let bridge = JSBridge(hudName: configuration.htmlURL.lastPathComponent, controller: userContentController)
+        let bridge = JSBridge(name: name, controller: userContentController)
 
         let bounds = window.contentView?.bounds ?? window.frame
         let webView = WKWebView(frame: bounds, configuration: webConfiguration)
         webView.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(webView)
-        let access = configuration.htmlURL.deletingLastPathComponent().deletingLastPathComponent()
-        webView.loadFileURL(configuration.htmlURL, allowingReadAccessTo: access)
+        webView.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
         return (webView, bridge)
     }
 
@@ -212,7 +191,7 @@ extension HUD: NSWindowDelegate {
 
 extension HUD: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        log.info("loaded \(configuration.htmlURL)")
+        log.info("loaded")
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -235,6 +214,6 @@ extension HUD: WKNavigationDelegate {
 extension HUD: JSBridgeDelegate {
     func jsBridgeDidBecomeReady(_ bridge: JSBridge) {
         isReady = true
-        log.info("HUD ready: \(configuration.htmlURL.lastPathComponent)")
+        log.info("HUD ready")
     }
 }

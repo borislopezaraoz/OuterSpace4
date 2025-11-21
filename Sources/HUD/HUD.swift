@@ -36,19 +36,16 @@ public final class HUD: NSObject {
         self.name = configuration.htmlURL.lastPathComponent
         self.log = LoggerService(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow(configuration: configuration)
-        let userContentController = WKUserContentController()
-        let webConfiguration = WKWebViewConfiguration()
-        webConfiguration.userContentController = userContentController
-        self.bridge = JSBridge(hudName: self.name, controller: userContentController)
-        self.webView = HUD.buildWebView(
+        let components = HUD.buildWebView(
             configuration: configuration,
-            webConfiguration: webConfiguration,
             window: self.window
         )
+        self.webView = components.webView
+        self.bridge = components.bridge
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
-        bridge.delegate = self
+        components.bridge.delegate = self
     }
 
     /// Convenience initializer for a single HTML file.
@@ -148,16 +145,21 @@ public final class HUD: NSObject {
 
     private static func buildWebView(
         configuration: Configuration,
-        webConfiguration: WKWebViewConfiguration,
         window: Window
-    ) -> WKWebView {
+    ) -> (webView: WKWebView, bridge: JSBridge) {
+
+        let userContentController = WKUserContentController()
+        let webConfiguration = WKWebViewConfiguration()
+        webConfiguration.userContentController = userContentController
+        let bridge = JSBridge(hudName: configuration.htmlURL.lastPathComponent, controller: userContentController)
+
         let bounds = window.contentView?.bounds ?? window.frame
         let webView = WKWebView(frame: bounds, configuration: webConfiguration)
         webView.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(webView)
         let access = configuration.htmlURL.deletingLastPathComponent().deletingLastPathComponent()
         webView.loadFileURL(configuration.htmlURL, allowingReadAccessTo: access)
-        return webView
+        return (webView, bridge)
     }
 
     private final class Window: NSWindow {

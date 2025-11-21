@@ -25,7 +25,8 @@ public final class HUD: NSObject {
     private let webView: WKWebView
     private let configuration: Configuration
     private let log: LoggerService
-    private var isContentLoaded = false
+    private let bridge: JSBridge
+    private var isReady = false
 
     // MARK: Public API
 
@@ -35,14 +36,17 @@ public final class HUD: NSObject {
         self.name = configuration.htmlURL.lastPathComponent
         self.log = LoggerService(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow(configuration: configuration)
-        self.webView = HUD.buildWebView(
+        let webView = HUD.buildWebView(
             configuration: configuration,
             hudName: self.name,
             window: self.window
         )
+        self.webView = webView
+        self.bridge = JSBridge(hudName: self.name, controller: webView.configuration.userContentController)
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
+        bridge.delegate = self
     }
 
     /// Convenience initializer for a single HTML file.
@@ -98,8 +102,8 @@ public final class HUD: NSObject {
             return
         }
 
-        guard isContentLoaded else {
-            log.warn("HUD dropped message because the page is still loading.")
+        guard isReady else {
+            log.warn("HUD dropped message because the page is not ready.")
             return
         }
 
@@ -210,7 +214,6 @@ extension HUD: NSWindowDelegate {
 extension HUD: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         log.info("loaded \(configuration.htmlURL)")
-        isContentLoaded = true
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -226,6 +229,13 @@ extension HUD: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        isContentLoaded = false
+        isReady = false
+    }
+}
+
+extension HUD: JSBridgeDelegate {
+    func jsBridgeDidBecomeReady(_ bridge: JSBridge) {
+        isReady = true
+        log.info("HUD ready: \(configuration.htmlURL.lastPathComponent)")
     }
 }

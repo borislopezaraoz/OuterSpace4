@@ -15,6 +15,10 @@ if (!handler) {
     warn(message) { send('log', 'warn', { message }); },
     error(message) { send('log', 'error', { message }); }
   };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    send('hud', 'ready');
+  });
 }
 
 // Placeholder for future services (e.g., command runner, HUD-to-HUD messaging).

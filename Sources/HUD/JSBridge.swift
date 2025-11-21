@@ -4,6 +4,11 @@
 import Foundation
 import WebKit
 
+@MainActor
+protocol JSBridgeDelegate: AnyObject {
+    func jsBridgeDidBecomeReady(_ bridge: JSBridge)
+}
+
 final class JSBridge: NSObject, WKScriptMessageHandler {
     private static let handlerName = "OuterSpace"
 
@@ -12,6 +17,7 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     private weak var controller: WKUserContentController?
     private let log: LoggerService
     private let jsLog: LoggerService
+    weak var delegate: JSBridgeDelegate?
 
     // MARK: Lifecycle
 
@@ -50,8 +56,19 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         switch service {
         case "log":
             handleLog(method: method, args: args)
+        case "hud":
+            handleHUDEvent(method: method)
         default:
             log.warn("Unknown HUD JS service: \(service)")
+        }
+    }
+
+    private func handleHUDEvent(method: String) {
+        switch method {
+        case "ready":
+            delegate?.jsBridgeDidBecomeReady(self)
+        default:
+            log.warn("Unknown HUD JS method: \(method)")
         }
     }
 

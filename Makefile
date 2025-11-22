@@ -9,18 +9,15 @@ RUN_ENV        := OUTERSPACE_HOME=$(HUDS_HOME)
 
 # USER FACING TARGETS
 
-.PHONY: hud test hud-examples clean
+.PHONY: run test clean
 
-# Build the HUD runner
-hud: $(HUD_BIN)
+# Run the HUDs under OUTERSPACE_HOME
+run: $(HUD_BIN)
+	@$(RUN_ENV) $(HUD_BIN)
 
 # Build and run the full Swift test suite
 test: $(TEST_BIN)
 	@$(RUN_ENV) $(TEST_BIN)
-
-# Run the sample HUD example
-hud-examples: $(HUD_BIN)
-	@$(RUN_ENV) $(HUD_BIN)
 
 # Remove all build artefacts
 clean:

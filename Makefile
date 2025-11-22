@@ -1,5 +1,5 @@
 BUILD_DIR      := build
-HUD_MAIN       := Sources/HUD/main.swift
+HUD_MAIN       := Sources/main.swift
 HUD_BIN        := $(BUILD_DIR)/hud
 COMMON_SOURCES := $(shell find Sources -type f -name '*.swift' ! -path '*/main.swift' | sort)
 TEST_SOURCES   := $(shell find Tests -type f -name '*.swift' | sort)

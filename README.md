@@ -6,7 +6,7 @@ Each HUD is just an `.html` file living under `OUTERSPACE_HOME`. When the helper
 
 ## Layout
 
-- `Sources/HUD/` – HUD window, JS bridge, and the helper `main.swift` that enumerates HUDs from `OUTERSPACE_HOME`.
+- `Sources/HUD.swift`, `Sources/JSBridge.swift`, `Sources/main.swift` – HUD window, JS bridge, and the helper entry point that enumerates HUDs from `OUTERSPACE_HOME`.
 - `Sources/Services/` – shared Swift services (logger, command runner) that HUDs can invoke through adapters.
 - `HUDs/` – sample HUD home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`.
 - `Tests/` – tiny manual harness that currently exercises the command runner service.

@@ -1,27 +1,26 @@
-# OuterSpace HUDs
+# OuterSpace
 
-OuterSpace is a minimal Swift + WebKit playground for building tiny on-screen HUDs with HTML/CSS/JS while keeping Swift services (logging, command execution, etc.) available through a thin bridge.
+OuterSpace is a Swift + WebKit framework for building HUDs with HTML/CSS/JS while keeping Swift services (logging, command execution, etc.) available through a bridge.
 
-Each HUD is just an `.html` file living under `OUTERSPACE_HOME`. When the helper app launches it loads every HTML file in that folder, shows one floating window per file, and exposes a simple message channel between Swift and the page.
+Each HUD is an `.html` file living under `OUTERSPACE_HOME`. When the app launches it loads every HTML file in that folder and exposes a simple message channel between Swift and the page.
 
 ## Layout
 
-- `Sources/HUD.swift`, `Sources/JSBridge.swift`, `Sources/main.swift` – HUD window, JS bridge, and the helper entry point that enumerates HUDs from `OUTERSPACE_HOME`.
-- `Sources/Services/` – shared Swift services (logger, command runner) that HUDs can invoke through adapters.
-- `HUDs/` – sample HUD home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`.
-- `Tests/` – tiny manual harness that currently exercises the command runner service.
-- `Makefile` – convenience targets for building, testing, and launching the helper.
+- `Sources/main.swift` - main program loads HUDs from `OUTERSPACE_HOME`
+- `Sources/HUD.swift` – HUD window
+- `Sources/JSBridge.swift` - JS <-> Swift bridge
+- `Sources/Services/` – shared Swift services (logger, command runner) that HUDs can invoke through adapters
+- `HUDs/` – sample HUD home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`
+- `Tests/` – manual harness that currently exercises the command runner service
+- `Makefile` – convenience targets for building, testing, and launching the helper
 
 ## Quick start
 
 ```sh
-# Build the helper app
-make hud
+# Run OuterSpace
+make run
 
-# Run the sample HUDs (uses HUDs/ as OUTERSPACE_HOME)
-make hud-examples
-
-# Execute the tiny service test suite
+# Run tests
 make test
 ```
 

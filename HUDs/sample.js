@@ -1,15 +1,7 @@
-window.handleOuterSpaceMessage = function handleOuterSpaceMessage(message) {
+function handleOuterSpaceMessage(message) {
   const text = JSON.stringify(message);
-  window.log.info(`Received: ${text}`);
+  log.info(`Received: ${text}`);
   const box = document.getElementById('messages');
-  if (box) {
-    box.textContent = text;
-  }
-
-  window.outerSpace?.send('hud', 'show');
+  if (box) box.textContent = text;
+  hud.show();
 };
-
-window.addEventListener('DOMContentLoaded', () => {
-  window.log.info('HUD sample loaded');
-});
-

@@ -17,10 +17,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             huds = hudHTML.map { HUD(htmlURL: $0) }
-            huds.forEach { hud in
-                print("Loaded \(hud)")
-                hud.show()
-            }
 
             sendBootMessages()
             scheduleAutoExit()

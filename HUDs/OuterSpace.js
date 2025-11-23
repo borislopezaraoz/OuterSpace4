@@ -9,6 +9,8 @@ if (!handler) {
     handler.postMessage({ service, method, args });
   }
 
+  window.outerSpace = { send }
+
   window.log = {
     debug(message) { send('log', 'debug', { message }); },
     info(message) { send('log', 'info', { message }); },

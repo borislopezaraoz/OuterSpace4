@@ -38,7 +38,7 @@ The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/HUDs` for
    ```js
    window.log.info('HUD is alive');
    ```
-5. Start the helper (`make run` or `OUTERSPACE_HOME=/path/to/huds build/hud`). One HUD window appears per HTML file.
+5. Start the helper (`make run` or `OUTERSPACE_HOME=/path/to/huds build/hud`). Use the bridge to request showing/hiding when your HUD is ready.
 
 Every page is loaded via `WKWebView.loadFileURL`, so standard relative paths work for scripts and assets living next to the HTML file. HUD windows float above other apps and can be styled freely with CSS.
 

@@ -7,6 +7,8 @@ import WebKit
 @MainActor
 protocol JSBridgeDelegate: AnyObject {
     func jsBridgeDidBecomeReady(_ bridge: JSBridge)
+    func jsBridgeRequestsShow(_ bridge: JSBridge)
+    func jsBridgeRequestsHide(_ bridge: JSBridge)
 }
 
 final class JSBridge: NSObject, WKScriptMessageHandler {
@@ -67,6 +69,10 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         switch method {
         case "ready":
             delegate?.jsBridgeDidBecomeReady(self)
+        case "show":
+            delegate?.jsBridgeRequestsShow(self)
+        case "hide":
+            delegate?.jsBridgeRequestsHide(self)
         default:
             log.warn("Unknown HUD JS method: \(method)")
         }

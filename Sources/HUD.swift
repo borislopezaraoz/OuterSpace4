@@ -216,4 +216,12 @@ extension HUD: JSBridgeDelegate {
         isReady = true
         log.info("HUD ready")
     }
+
+    func jsBridgeRequestsShow(_ bridge: JSBridge) {
+        show()
+    }
+
+    func jsBridgeRequestsHide(_ bridge: JSBridge) {
+        hide()
+    }
 }

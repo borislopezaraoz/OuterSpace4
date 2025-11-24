@@ -1,11 +1,32 @@
 // OuterSpace.js
 // Minimal bridge helper expected to be included by every HUD HTML.
 
+// MARK: Bridge primitives
+
+const handler = window.webkit?.messageHandlers?.OuterSpace;
+
 function send(service, method, args = {}) {
-  window.webkit?.messageHandlers?.OuterSpace.postMessage({ service, method, args });
+  handler?.postMessage({ service, method, args });
 }
 
-const bridge = {
+function runSafely(taskName, fn) {
+  try {
+    fn();
+  } catch (error) {
+    const messageText = error && error.message ? error.message : String(error);
+    const stack = error && error.stack ? error.stack : '';
+    outerSpace.log.error(`${taskName} failed\n${messageText}\n${stack}`);
+    outerSpace.hud.show();
+  }
+}
+
+function safeCallable(taskName, fn) {
+  return (...args) => runSafely(taskName, () => fn(...args));
+}
+
+// MARK: Public outerSpace API
+
+const outerSpace = {
   send,
   hud: {
     ready() { send('hud', 'ready'); },
@@ -17,30 +38,17 @@ const bridge = {
     info(message) { send('log', 'info', { message }); },
     warn(message) { send('log', 'warn', { message }); },
     error(message) { send('log', 'error', { message }); }
-  }
+  },
+  runSafely,
+  safeCallable
 };
 
-bridge.runSafely = function runSafely(taskName, fn) {
-  try {
-    fn();
-  } catch (error) {
-    const messageText = error && error.message ? error.message : String(error);
-    const stack = error && error.stack ? error.stack : '';
-    bridge.log.error(`${taskName} failed\n${messageText}\n${stack}`);
-    bridge.hud.show();
-  }
-};
+window.outerSpace = outerSpace;
+window.log = outerSpace.log;
+window.hud = outerSpace.hud;
+window.addEventListener('DOMContentLoaded', () => outerSpace.hud.ready());
 
-bridge.safeCallable = function safeCallable(taskName, fn) {
-  return (...args) => bridge.runSafely(taskName, () => fn(...args));
-};
-
-window.outerSpace = bridge;
-
-const { hud, log } = bridge;
-window.log = log;
-window.hud = hud;
-window.addEventListener('DOMContentLoaded', () => hud.ready());
+// MARK: Swift -> JS entry point
 
 function handleOuterSpaceMessage(message) {
   runSafely('handleOuterSpaceMessage', () => {

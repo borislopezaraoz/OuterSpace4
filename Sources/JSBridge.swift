@@ -34,44 +34,33 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
 
         let args = payload["args"] as? [String: Any] ?? [:]
         switch service {
-        case "log":
-            handleLog(method: method, args: args)
-        case "hud":
-            handleHUDEvent(method: method)
-        case "cmd":
-            handleCommand(method: method, args: args)
-        default:
-            log.warn("Unknown HUD JS service: \(service)")
+        case "log": handleLog(method: method, args: args)
+        case "hud": handleHUDEvent(method: method)
+        case "cmd": handleCommand(method: method, args: args)
+        default: log.warn("Unknown HUD JS service: \(service)")
         }
     }
 
     private func handleHUDEvent(method: String) {
         switch method {
-        case "ready":
-            owner?.ready()
-        case "show":
-            owner?.show()
-        case "hide":
-            owner?.hide()
-        default:
-            log.warn("Unknown HUD JS method: \(method)")
+        case "ready": owner?.ready()
+        case "show": owner?.show()
+        case "hide": owner?.hide()
+        default: log.warn("Unknown HUD JS method: \(method)")
         }
     }
 
     private func handleLog(method: String, args: [String: Any]) {
         let message = args["message"] ?? NSNull()
         switch method {
-        case "warn":
-            jsLog.warn(message)
-        case "error":
-            jsLog.error(message)
-        case "debug":
-            jsLog.debug(message)
-        default:
-            jsLog.info(message)
+        case "warn": jsLog.warn(message)
+        case "error": jsLog.error(message)
+        case "debug": jsLog.debug(message)
+        default: jsLog.info(message)
         }
     }
 
+    // Executes cmd.* requests coming from HUD JS.
     private func handleCommand(method: String, args: [String: Any]) {
         guard
             let command = args["command"] as? String,
@@ -96,7 +85,7 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
                 case "json":
                     self.deliverJSONResult(command: command, output: result.output, requestId: requestId)
                 default:
-                    self.sendCommandError(command: command, requestId: requestId, message: "Unknown cmd method \(method)")
+                    self.sendCommandError(command: command, requestId: requestId, message: "Unsupported cmd \(method)")
                 }
             } catch {
                 self.sendCommandError(command: command, requestId: requestId, message: error.localizedDescription)

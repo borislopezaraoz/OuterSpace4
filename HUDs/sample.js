@@ -12,13 +12,9 @@ async function handleOuterSpaceMessage(message) {
   box.textContent = text;
   hud.show();
 
-  try {
-    const output = await cmd.run('echo sample-run');
-    log.info(`[cmd.run] -> ${output}`);
+  const output = await cmd.run('echo sample-run');
+  log.info(`[cmd.run] -> ${output}`);
 
-    const json = await cmd.json("echo '{\"status\":\"ok\"}'");
-    log.info(`[cmd.json] -> ${JSON.stringify(json)}`);
-  } catch (error) {
-    log.error(`[cmd] ${error.message}`);
-  }
+  const json = await cmd.json("echo '{\"status\":\"ok\"}'");
+  log.info(`[cmd.json] -> ${JSON.stringify(json)}`);
 }

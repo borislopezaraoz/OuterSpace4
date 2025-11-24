@@ -41,7 +41,7 @@ public final class HUD: NSObject {
 
     func ready() {
         isReady = true
-        log.info("HUD ready")
+        log.info("Ready!")
     }
 
     /// Presents the HUD above other apps.
@@ -181,7 +181,7 @@ public final class HUD: NSObject {
             throw MessageError.encodingFailed
         }
 
-        return "window.handleOuterSpaceMessage(\(json));"
+        return "window.safelyHandleOuterSpaceMessage(\(json));"
     }
 
 }
@@ -196,11 +196,11 @@ extension HUD: NSWindowDelegate {
 
 extension HUD: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        log.info("loaded")
+        log.info("Loaded")
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        log.error("HUD failed navigation: \(error.localizedDescription)")
+        log.error("Failed navigation: \(error.localizedDescription)")
     }
 
     public func webView(
@@ -208,7 +208,7 @@ extension HUD: WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
-        log.error("HUD provisional failure: \(error.localizedDescription)")
+        log.error("Provisional failure: \(error.localizedDescription)")
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {

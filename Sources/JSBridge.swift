@@ -5,7 +5,6 @@ import Foundation
 import WebKit
 
 final class JSBridge: NSObject, WKScriptMessageHandler {
-    private static let handlerName = "OuterSpace"
 
     // MARK: Private state
 
@@ -19,9 +18,9 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         self.log = Logger(context: "HUD/\(name)/JSBridge")
         self.jsLog = Logger(context: "HUD/\(name)/JS")
         super.init()
-
-        // Hook WebKit events and inject the shared OuterSpace helper.
-        controller.add(self, name: Self.handlerName)
+        // add WebKit message handler to the page
+        // window.webkit.messageHandlers.OuterSpace.postMessage
+        controller.add(self, name: "OuterSpace")
     }
 
     func setOwner(_ owner: HUD) {

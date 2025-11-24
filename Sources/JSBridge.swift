@@ -6,28 +6,21 @@ import WebKit
 
 final class JSBridge: NSObject, WKScriptMessageHandler {
 
-    // MARK: Private state
-
     private let log: Logger
     private let jsLog: Logger
+    private let commandRunner = CommandRunner()
     private weak var owner: HUD?
-
-    // MARK: Lifecycle
 
     init(name: String, controller: WKUserContentController) {
         self.log = Logger(context: "HUD/\(name)/JSBridge")
         self.jsLog = Logger(context: "HUD/\(name)/JS")
         super.init()
-        // add WebKit message handler to the page
-        // window.webkit.messageHandlers.OuterSpace.postMessage
         controller.add(self, name: "OuterSpace")
     }
 
     func setOwner(_ owner: HUD) {
         self.owner = owner
     }
-
-    // MARK: Message handling
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard
@@ -40,15 +33,13 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         }
 
         let args = payload["args"] as? [String: Any] ?? [:]
-        route(service: service, method: method, args: args)
-    }
-
-    private func route(service: String, method: String, args: [String: Any]) {
         switch service {
         case "log":
             handleLog(method: method, args: args)
         case "hud":
             handleHUDEvent(method: method)
+        case "cmd":
+            handleCommand(method: method, args: args)
         default:
             log.warn("Unknown HUD JS service: \(service)")
         }
@@ -81,4 +72,68 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
+    private func handleCommand(method: String, args: [String: Any]) {
+        guard
+            let command = args["command"] as? String,
+            let requestId = args["requestId"] as? Int
+        else {
+            log.warn("cmd request missing command or requestId: \(args)")
+            return
+        }
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let result = try self.commandRunner.run(command)
+                switch method {
+                case "run":
+                    self.sendCommandMessage([
+                        "service": "cmd",
+                        "method": "runResult",
+                        "requestId": requestId,
+                        "command": command,
+                        "output": result.output
+                    ])
+                case "json":
+                    self.deliverJSONResult(command: command, output: result.output, requestId: requestId)
+                default:
+                    self.sendCommandError(command: command, requestId: requestId, message: "Unknown cmd method \(method)")
+                }
+            } catch {
+                self.sendCommandError(command: command, requestId: requestId, message: error.localizedDescription)
+            }
+        }
+    }
+
+    private func deliverJSONResult(command: String, output: String, requestId: Int) {
+        guard let data = output.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data, options: [])
+        else {
+            sendCommandError(command: command, requestId: requestId, message: "Command did not return valid JSON")
+            return
+        }
+
+        sendCommandMessage([
+            "service": "cmd",
+            "method": "jsonResult",
+            "requestId": requestId,
+            "command": command,
+            "value": object
+        ])
+    }
+
+    private func sendCommandError(command: String, requestId: Int, message: String) {
+        sendCommandMessage([
+            "service": "cmd",
+            "method": "error",
+            "requestId": requestId,
+            "command": command,
+            "error": message
+        ])
+    }
+
+    private func sendCommandMessage(_ message: [String: Any]) {
+        DispatchQueue.main.async {
+            self.owner?.send(message)
+        }
+    }
 }

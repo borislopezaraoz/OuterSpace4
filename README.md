@@ -33,7 +33,7 @@ The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/HUDs` for
    ```html
    <script src="OuterSpace.js"></script>
    ```
-3. Define `window.outerSpace.onMessage = function (message) { ... }` so Swift can send payloads into your page.
+3. Define `window.handleOuterSpaceMessage = async function (message) { ... }` so Swift can send payloads into your page.
 4. Use `window.log.debug/info/warn/error` (provided by `OuterSpace.js`) to log back to Swift:
    ```js
    window.log.info('HUD is alive');
@@ -50,11 +50,18 @@ Swift can send any JSON-serializable dictionary to a HUD:
 hud.send(["event": "tick", "payload": 42])
 ```
 
-The page receives the payload through your `outerSpace.onMessage` implementation. Errors are logged if the handler is missing or raises an exception.
+The page receives the payload through your `handleOuterSpaceMessage` implementation. Errors are logged if the handler is missing or raises an exception.
 
 ## Messaging from JavaScript
 
-`OuterSpace.js` exposes a single `send(service, method, args)` helper rooted in `window.log.*`. Today only log forwarding is wired up, but the same pattern will be used for other services (command runner, HUD-to-HUD messaging, etc.). You can inspect `HUDs/OuterSpace.js` to see exactly what gets posted to Swift (`{ service, method, args }`).
+`OuterSpace.js` exposes helper APIs so your JS can invoke Swift functionality:
+
+- `hud.ready()`, `hud.show()`, `hud.hide()` – control window visibility
+- `log.debug/info/warn/error(message)` – routes logs back to Swift
+- `cmd.run(command)` – runs a shell command and returns a Promise that resolves to the command output
+- `cmd.json(command)` – runs a command expected to produce JSON; the Promise resolves to the parsed object
+
+Errors are logged automatically and reject the Promise. You can inspect `HUDs/OuterSpace.js` to see the exact message format (`{ service, method, args }`).
 
 ## Tests
 

@@ -9,15 +9,15 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
 
     // MARK: Private state
 
-    private let log: LoggerService
-    private let jsLog: LoggerService
+    private let log: Logger
+    private let jsLog: Logger
     private weak var owner: HUD?
 
     // MARK: Lifecycle
 
     init(name: String, controller: WKUserContentController) {
-        self.log = LoggerService(context: "HUD/\(name)/JSBridge")
-        self.jsLog = LoggerService(context: "HUD/\(name)/JS")
+        self.log = Logger(context: "HUD/\(name)/JSBridge")
+        self.jsLog = Logger(context: "HUD/\(name)/JS")
         super.init()
 
         // Hook WebKit events and inject the shared OuterSpace helper.

@@ -13,7 +13,7 @@ public final class HUD: NSObject {
     // MARK: Private state
 
     private let name: String
-    private let log: LoggerService
+    private let log: Logger
     private let window: Window
     private let webView: WKWebView
     private let bridge: JSBridge
@@ -24,7 +24,7 @@ public final class HUD: NSObject {
     /// Configures the backing window and kicks off the HTML load.
     init(htmlURL: URL) {
         self.name = htmlURL.lastPathComponent
-        self.log = LoggerService(context: "HUD/\(self.name)")
+        self.log = Logger(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow()
         (self.webView, self.bridge) = HUD.buildWebView(htmlURL, self.name, self.window)
         super.init()

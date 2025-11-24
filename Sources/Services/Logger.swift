@@ -1,12 +1,12 @@
-// LoggerService.swift
+// Logger.swift
 // Centralized logger for emitting timestamped messages across the toolkit.
 
 import Foundation
 
-// MARK: - LoggerService
+// MARK: - Logger
 
 /// Formats log entries with timestamp, severity symbol, and message.
-public final class LoggerService {
+public final class Logger {
     // MARK: Private state
 
     private static let minimumContextWidth = 20
@@ -41,7 +41,7 @@ public final class LoggerService {
         clock: @escaping () -> Date = Date.init
     ) {
         self.context = context
-        self.paddedContext = LoggerService.pad(context)
+        self.paddedContext = Logger.pad(context)
         self.writer = writer
         self.clock = clock
         let dateFormatter = DateFormatter()

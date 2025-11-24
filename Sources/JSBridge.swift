@@ -5,12 +5,6 @@ import Foundation
 import WebKit
 
 @MainActor
-protocol JSBridgeDelegate: AnyObject {
-    func jsBridgeDidBecomeReady(_ bridge: JSBridge)
-    func jsBridgeRequestsShow(_ bridge: JSBridge)
-    func jsBridgeRequestsHide(_ bridge: JSBridge)
-}
-
 final class JSBridge: NSObject, WKScriptMessageHandler {
     private static let handlerName = "OuterSpace"
 
@@ -19,7 +13,7 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     private weak var controller: WKUserContentController?
     private let log: LoggerService
     private let jsLog: LoggerService
-    weak var delegate: JSBridgeDelegate?
+    private weak var owner: HUD?
 
     // MARK: Lifecycle
 
@@ -34,8 +28,8 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         controller.addUserScript(Self.outerSpaceScript())
     }
 
-    deinit {
-        controller?.removeScriptMessageHandler(forName: Self.handlerName)
+    func setOwner(_ owner: HUD) {
+        self.owner = owner
     }
 
     // MARK: Message handling
@@ -68,11 +62,11 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     private func handleHUDEvent(method: String) {
         switch method {
         case "ready":
-            delegate?.jsBridgeDidBecomeReady(self)
+            owner?.markReady()
         case "show":
-            delegate?.jsBridgeRequestsShow(self)
+            owner?.requestShow()
         case "hide":
-            delegate?.jsBridgeRequestsHide(self)
+            owner?.requestHide()
         default:
             log.warn("Unknown HUD JS method: \(method)")
         }

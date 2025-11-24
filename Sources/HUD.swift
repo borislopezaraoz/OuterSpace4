@@ -30,7 +30,7 @@ public final class HUD: NSObject {
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
-        self.bridge.delegate = self
+        self.bridge.setOwner(self)
     }
 
     public override var description: String {
@@ -211,17 +211,17 @@ extension HUD: WKNavigationDelegate {
     }
 }
 
-extension HUD: JSBridgeDelegate {
-    func jsBridgeDidBecomeReady(_ bridge: JSBridge) {
+extension HUD {
+    func markReady() {
         isReady = true
         log.info("HUD ready")
     }
 
-    func jsBridgeRequestsShow(_ bridge: JSBridge) {
+    func requestShow() {
         show()
     }
 
-    func jsBridgeRequestsHide(_ bridge: JSBridge) {
+    func requestHide() {
         hide()
     }
 }

@@ -4,13 +4,11 @@
 import Foundation
 import WebKit
 
-@MainActor
 final class JSBridge: NSObject, WKScriptMessageHandler {
     private static let handlerName = "OuterSpace"
 
     // MARK: Private state
 
-    private weak var controller: WKUserContentController?
     private let log: LoggerService
     private let jsLog: LoggerService
     private weak var owner: HUD?
@@ -20,12 +18,10 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     init(name: String, controller: WKUserContentController) {
         self.log = LoggerService(context: "HUD/\(name)/JSBridge")
         self.jsLog = LoggerService(context: "HUD/\(name)/JS")
-        self.controller = controller
         super.init()
 
         // Hook WebKit events and inject the shared OuterSpace helper.
         controller.add(self, name: Self.handlerName)
-        controller.addUserScript(Self.outerSpaceScript())
     }
 
     func setOwner(_ owner: HUD) {
@@ -62,11 +58,11 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     private func handleHUDEvent(method: String) {
         switch method {
         case "ready":
-            owner?.markReady()
+            owner?.ready()
         case "show":
-            owner?.requestShow()
+            owner?.show()
         case "hide":
-            owner?.requestHide()
+            owner?.hide()
         default:
             log.warn("Unknown HUD JS method: \(method)")
         }
@@ -86,11 +82,4 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
-    // MARK: Script injection
-
-    private static func outerSpaceScript() -> WKUserScript {
-        // In the new model OuterSpace.js is included directly by the page,
-        // but keep a noop script in case older pages omit it.
-        return WKUserScript(source: "", injectionTime: .atDocumentStart, forMainFrameOnly: false)
-    }
 }

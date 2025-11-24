@@ -22,7 +22,7 @@ public final class HUD: NSObject {
     // MARK: Public API
 
     /// Configures the backing window and kicks off the HTML load.
-    public init(htmlURL: URL) {
+    init(htmlURL: URL) {
         self.name = htmlURL.lastPathComponent
         self.log = LoggerService(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow()
@@ -39,43 +39,48 @@ public final class HUD: NSObject {
 
     // MARK: Lifecycle
 
+    func ready() {
+        isReady = true
+        log.info("HUD ready")
+    }
+
     /// Presents the HUD above other apps.
-    public func show() {
+    func show() {
         window.orderFrontRegardless()
         NSApplication.shared.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
 
     /// Hides the HUD window.
-    public func hide() {
+    func hide() {
         window.orderOut(nil)
     }
 
     /// Animates the HUD to a new size.
-    public func resize(to size: CGSize) {
+    func resize(to size: CGSize) {
         var frame = window.frame
         frame.size = NSSize(width: size.width, height: size.height)
         window.setFrame(frame, display: true, animate: true)
     }
 
     /// Animates the HUD to a new origin.
-    public func move(to origin: CGPoint) {
+    func move(to origin: CGPoint) {
         var frame = window.frame
         frame.origin = NSPoint(x: origin.x, y: origin.y)
         window.setFrame(frame, display: true, animate: true)
     }
 
     /// Updates the window transparency used for the HUD.
-    public func setTransparency(_ alpha: CGFloat) {
+    func setTransparency(_ alpha: CGFloat) {
         window.alphaValue = alpha
     }
 
-    public var isVisible: Bool {
+    var isVisible: Bool {
         window.isVisible
     }
 
     /// Sends a JSON-compatible message to the underlying webpage.
-    public func send(_ message: [String: Any]) {
+    func send(_ message: [String: Any]) {
         guard JSONSerialization.isValidJSONObject(message) else {
             log.error("HUD received a non JSON-serializable message.")
             return
@@ -208,20 +213,5 @@ extension HUD: WKNavigationDelegate {
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         isReady = false
-    }
-}
-
-extension HUD {
-    func markReady() {
-        isReady = true
-        log.info("HUD ready")
-    }
-
-    func requestShow() {
-        show()
-    }
-
-    func requestHide() {
-        hide()
     }
 }

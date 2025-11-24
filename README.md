@@ -33,7 +33,7 @@ The targets rely on `OUTERSPACE_HOME`. The Makefile sets it to `$(PWD)/HUDs` for
    ```html
    <script src="OuterSpace.js"></script>
    ```
-3. Define `window.handleOuterSpaceMessage = function (message) { ... }` so Swift can send payloads into your page.
+3. Define `window.outerSpace.onMessage = function (message) { ... }` so Swift can send payloads into your page.
 4. Use `window.log.debug/info/warn/error` (provided by `OuterSpace.js`) to log back to Swift:
    ```js
    window.log.info('HUD is alive');
@@ -50,7 +50,7 @@ Swift can send any JSON-serializable dictionary to a HUD:
 hud.send(["event": "tick", "payload": 42])
 ```
 
-The page receives the payload through your `handleOuterSpaceMessage` implementation. Errors are logged if the handler is missing or raises an exception.
+The page receives the payload through your `outerSpace.onMessage` implementation. Errors are logged if the handler is missing or raises an exception.
 
 ## Messaging from JavaScript
 

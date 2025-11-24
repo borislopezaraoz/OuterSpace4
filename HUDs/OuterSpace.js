@@ -9,9 +9,9 @@ function send(service, method, args = {}) {
 }
 
 window.hud = {
-  ready() { send("hud", "ready"); },
-  show() { send("hud", "show"); },
-  hide() { send("hud", "hide"); }
+  ready() { send('hud', 'ready'); },
+  show() { send('hud', 'show'); },
+  hide() { send('hud', 'hide'); }
 };
 
 window.log = {
@@ -20,6 +20,20 @@ window.log = {
   warn(message) { send('log', 'warn', { message }); },
   error(message) { send('log', 'error', { message }); }
 };
+
+function handleOuterSpaceMessage(message) {
+  try {
+    if (typeof window.outerSpaceHandleMessage !== 'function') {
+      throw new Error('Define window.outerSpaceHandleMessage(message) in your HUD');
+    }
+    window.outerSpaceHandleMessage(message);
+  } catch (error) {
+    const messageText = error && error.message ? error.message : String(error);
+    const stack = error && error.stack ? error.stack : '';
+    log.error(`${messageText}\n${stack}`);
+    window.hud.show();
+  }
+}
 
 window.addEventListener('DOMContentLoaded', () => {
   window.hud.ready();

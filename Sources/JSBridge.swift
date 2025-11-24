@@ -80,7 +80,7 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
                         "method": "runResult",
                         "requestId": requestId,
                         "command": command,
-                        "output": result.output
+                        "value": result.output
                     ])
                 case "json":
                     self.deliverJSONResult(command: command, output: result.output, requestId: requestId)

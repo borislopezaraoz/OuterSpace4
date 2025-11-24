@@ -1,12 +1,10 @@
 // OuterSpace.js
 // Minimal bridge helper expected to be included by every HUD HTML.
 
-// MARK: Bridge primitives
-
-const handler = window.webkit?.messageHandlers?.OuterSpace;
+const bridgeHandler = window.webkit?.messageHandlers?.OuterSpace;
 
 function send(service, method, args = {}) {
-  handler?.postMessage({ service, method, args });
+  bridgeHandler?.postMessage({ service, method, args });
 }
 
 function runSafely(taskName, fn) {
@@ -24,9 +22,7 @@ function safeCallable(taskName, fn) {
   return (...args) => runSafely(taskName, () => fn(...args));
 }
 
-// MARK: Public outerSpace API
-
-const outerSpace = {
+window.outerSpace = {
   send,
   hud: {
     ready() { send('hud', 'ready'); },
@@ -43,12 +39,10 @@ const outerSpace = {
   safeCallable
 };
 
-window.outerSpace = outerSpace;
-window.log = outerSpace.log;
-window.hud = outerSpace.hud;
-window.addEventListener('DOMContentLoaded', () => outerSpace.hud.ready());
-
-// MARK: Swift -> JS entry point
+const { hud, log } = window.outerSpace;
+window.log = log;
+window.hud = hud;
+window.addEventListener('DOMContentLoaded', () => hud.ready());
 
 function handleOuterSpaceMessage(message) {
   runSafely('handleOuterSpaceMessage', () => {

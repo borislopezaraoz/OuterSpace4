@@ -48,6 +48,3 @@ function runSafely(taskName, fn) {
   }
 }
 
-function safeCallable(taskName, fn) {
-  return (...args) => runSafely(taskName, () => fn(...args));
-}

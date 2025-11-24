@@ -7,7 +7,9 @@ function handleOuterSpaceMessage(message) {
     if (box) box.textContent = text;
     hud.show();
   } catch (error) {
-    log.error(error && error.stack ? error.stack : String(error));
+    const message = error && error.message ? error.message : String(error);
+    const stack = error && error.stack ? error.stack : '';
+    log.error(`${message}\n${stack}`);
   }
 };
 

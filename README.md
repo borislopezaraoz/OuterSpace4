@@ -58,7 +58,7 @@ The page receives the payload through your `handleOuterSpaceMessage` implementat
 
 ## Tests
 
-`make test` builds a tiny harness that currently exercises `CommandRunnerService`. As more services are bridged into HUDs, add matching tests under `Tests/Services/` so behaviour stays well documented.
+`make test` builds a tiny harness that currently exercises `CommandRunner`. As more services are bridged into HUDs, add matching tests under `Tests/Services/` so behaviour stays well documented.
 
 ## Clean up
 

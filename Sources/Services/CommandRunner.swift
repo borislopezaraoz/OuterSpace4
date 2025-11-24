@@ -1,11 +1,11 @@
-// CommandRunnerService.swift
+// CommandRunner.swift
 // Executes shell commands and surfaces their output/errors to Swift callers.
 
 import Foundation
 
-// MARK: - CommandRunnerService
+// MARK: - CommandRunner
 
-public final class CommandRunnerService: CommandExecuting {
+public final class CommandRunner: CommandExecuting {
     // MARK: Public API
 
     public init() {}

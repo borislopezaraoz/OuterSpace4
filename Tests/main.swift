@@ -6,7 +6,7 @@ import Foundation
 @main
 struct TestMain {
     static let serviceTests: [(String, () throws -> Void)] = [
-        ("command runner service executes shell commands", runCommandRunnerServiceTests)
+        ("command runner executes shell commands", runCommandRunnerTests)
     ]
 
     /// Runs each test suite and exits with a non-zero status on failure.

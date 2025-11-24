@@ -1,8 +1,8 @@
 import Foundation
 
-func runCommandRunnerServiceTests() throws {
-    // GIVEN the concrete command runner service,
-    let service = CommandRunnerService()
+func runCommandRunnerTests() throws {
+    // GIVEN the concrete command runner,
+    let service = CommandRunner()
 
     // WHEN executing a simple echo command,
     let result = try service.run("echo swift-service")

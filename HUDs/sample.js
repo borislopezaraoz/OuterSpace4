@@ -1,6 +1,7 @@
-window.outerSpace.onMessage = function onOuterSpaceMessage(message) {
+function handleOuterSpaceMessage(message) {
+  log.info('message received');
   const text = JSON.stringify(message);
   const box = document.getElementById('messages');
   box.textContent = text;
-  window.outerSpace.hud.show();
-};
+  hud.show();
+}

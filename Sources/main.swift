@@ -26,10 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func applicationWillTerminate(_ notification: Notification) {
-        huds.forEach { $0.hide() }
-    }
-
     private func sendBootMessages() {
         guard !huds.isEmpty else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in

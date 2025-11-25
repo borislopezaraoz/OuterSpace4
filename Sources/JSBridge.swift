@@ -5,7 +5,6 @@ import Foundation
 import WebKit
 
 final class JSBridge: NSObject, WKScriptMessageHandler {
-
     private let log: Logger
     private let jsLog: Logger
     private let commandRunner = CommandRunner()
@@ -60,7 +59,6 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
-    // Executes cmd.* requests coming from HUD JS.
     private func handleCommand(method: String, args: [String: Any]) {
         guard
             let command = args["command"] as? String,
@@ -71,58 +69,55 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         }
 
         DispatchQueue.global(qos: .userInitiated).async {
-            do {
-                let result = try self.commandRunner.run(command)
-                switch method {
-                case "run":
-                    self.sendCommandMessage([
-                        "service": "cmd",
-                        "method": "runResult",
-                        "requestId": requestId,
-                        "command": command,
-                        "value": result.output
-                    ])
-                case "json":
-                    self.deliverJSONResult(command: command, output: result.output, requestId: requestId)
-                default:
-                    self.sendCommandError(command: command, requestId: requestId, message: "Unsupported cmd \(method)")
-                }
-            } catch {
-                self.sendCommandError(command: command, requestId: requestId, message: error.localizedDescription)
-            }
+            self.executeCommand(method: method, command: command, requestId: requestId)
         }
     }
 
-    private func deliverJSONResult(command: String, output: String, requestId: Int) {
-        guard let data = output.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data, options: [])
-        else {
-            sendCommandError(command: command, requestId: requestId, message: "Command did not return valid JSON")
+    private func executeCommand(method: String, command: String, requestId: Int) {
+        do {
+            let output = try commandRunner.run(command).output
+            switch method {
+            case "run": sendResponse(requestId: requestId, response: output)
+            case "json": sendJSONResponse(requestId: requestId, value: output)
+            default: sendError(requestId: requestId, message: "Unsupported cmd \(method)")
+            }
+        } catch {
+            sendError(requestId: requestId, message: error.localizedDescription)
+        }
+    }
+
+    private func sendJSONResponse(requestId: Int, value: String) {
+        guard let json = parseJSON(value) else {
+            sendError(requestId: requestId, message: "Command did not return valid JSON")
             return
         }
+        sendResponse(requestId: requestId, response: json)
+    }
 
-        sendCommandMessage([
-            "service": "cmd",
-            "method": "jsonResult",
+    private func sendResponse(requestId: Int, response: Any) {
+        send([
             "requestId": requestId,
-            "command": command,
-            "value": object
+            "isResponse": true,
+            "isError": false,
+            "response": response
         ])
     }
 
-    private func sendCommandError(command: String, requestId: Int, message: String) {
-        sendCommandMessage([
-            "service": "cmd",
-            "method": "error",
+    private func sendError(requestId: Int, message: String) {
+        send([
             "requestId": requestId,
-            "command": command,
+            "isResponse": true,
+            "isError": true,
             "error": message
         ])
     }
 
-    private func sendCommandMessage(_ message: [String: Any]) {
-        DispatchQueue.main.async {
-            self.owner?.send(message)
-        }
+    private func send(_ payload: [String: Any]) {
+        DispatchQueue.main.async { self.owner?.send(payload) }
+    }
+
+    private func parseJSON(_ text: String) -> Any? {
+        guard let data = text.data(using: .utf8) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data)
     }
 }

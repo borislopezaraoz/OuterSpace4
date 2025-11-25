@@ -58,7 +58,7 @@ The page receives the payload through your `handleOuterSpaceMessage` implementat
 
 - `hud.ready()`, `hud.show()`, `hud.hide()` – control window visibility
 - `log.debug/info/warn/error(message)` – routes logs back to Swift
-- `cmd.run(command)` – runs a shell command and returns a Promise that resolves to the command output
+- `cmd.run(command)` – runs a shell command and returns a Promise that resolves to whatever the command printed
 - `cmd.json(command)` – runs a command expected to produce JSON; the Promise resolves to the parsed object
 
 Errors are logged automatically and reject the Promise. You can inspect `HUDs/OuterSpace.js` to see the exact message format (`{ service, method, args }`).

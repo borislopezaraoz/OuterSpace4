@@ -5,10 +5,13 @@ import Foundation
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var huds: [HUD] = []
+    private var socketServer: UnixSocketServer?
+    private var hudHome: URL?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let home = try Self.resolveHUDHome()
+            hudHome = home
             let hudHTML = try Self.discoverHUDs(in: home)
             guard !hudHTML.isEmpty else {
                 print("No HUDs found in \(home.path)")
@@ -19,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             huds = hudHTML.map { HUD(htmlURL: $0) }
 
             sendBootMessages()
+            startSocketServer()
         } catch {
             fputs("HUD failed: \(error)\n", stderr)
             NSApp.terminate(nil)
@@ -33,6 +37,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 hud.send(["event": "from-swift", "hud": "\(hud)"])
             }
         }
+    }
+
+    private func startSocketServer() {
+        guard let home = hudHome else {
+            fputs("Socket server cannot start without OUTERSPACE_HOME\n", stderr)
+            return
+        }
+        let socketURL = home.appendingPathComponent("outerspace.sock")
+        let server = UnixSocketServer(path: socketURL.path) { [weak self] data in
+            guard
+                let self,
+                let text = String(data: data, encoding: .utf8)
+            else { return nil }
+            let response = self.handleSocketCommand(text)
+            return response.data(using: .utf8)
+        }
+        do {
+            try server.start()
+            print("Socket server listening at \(socketURL.path)")
+            socketServer = server
+        } catch {
+            fputs("Socket server failed: \(error)\n", stderr)
+        }
+    }
+
+    private func handleSocketCommand(_ rawInput: String) -> String {
+        let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return "ERR Missing HUD name\n"
+        }
+        guard let target = huds.first(where: { $0.matches(name: trimmed) }) else {
+            return "ERR HUD \(trimmed) not found\n"
+        }
+
+        target.send(["event": "socket-activate", "hud": "\(target)"])
+        return "OK Activated \(target)\n"
     }
 
     private static func resolveHUDHome() throws -> URL {

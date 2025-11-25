@@ -81,6 +81,11 @@ public final class HUD: NSObject {
         window.alphaValue = alpha
     }
 
+    /// Checks whether this HUD's identifier matches the provided name.
+    func matches(name candidate: String) -> Bool {
+        name.caseInsensitiveCompare(candidate) == .orderedSame
+    }
+
     var isVisible: Bool {
         window.isVisible
     }

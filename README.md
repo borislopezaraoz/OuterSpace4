@@ -63,6 +63,17 @@ The page receives the payload through your `handleOuterSpaceMessage` implementat
 
 Errors are logged automatically and reject the Promise. You can inspect `HUDs/OuterSpace.js` to see the exact message format (`{ service, method, args }`).
 
+## Activating HUDs from other processes
+
+The app exposes a UNIX domain socket named `outerspace.sock` under `OUTERSPACE_HOME`. Send the name of the HUD (typically the HTML filename) to activate it:
+
+```sh
+printf 'sample.html\n' | socat - UNIX-CONNECT:$OUTERSPACE_HOME/outerspace.sock
+# -> OK Activated HUD(sample.html)
+```
+
+Behind the scenes the helper forwards a simple `{"event":"socket-activate"}` message to the HUD, which you can use as a signal to update your UI. Any tool capable of writing to a UNIX socket (`socat`, Python, etc.) can trigger HUDs this way.
+
 ## Tests
 
 `make test` builds a tiny harness that currently exercises `CommandRunner`. As more services are bridged into HUDs, add matching tests under `Tests/Services/` so behaviour stays well documented.

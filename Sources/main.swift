@@ -22,17 +22,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             huds = hudHTML.map { HUD(htmlURL: $0) }
 
-            startSocketServer()
+            try startSocketServer()
         } catch {
-            fputs("HUD failed: \(error)\n", stderr)
+            log.error("HUD failed: \(error)")
             NSApp.terminate(nil)
         }
     }
 
-    private func startSocketServer() {
+    private func startSocketServer() throws {
         guard let home = hudHome else {
-            log.error("Socket server cannot start without OUTERSPACE_HOME")
-            return
+            throw RunnerError.missingHome
         }
         let socketURL = home.appendingPathComponent("outerspace.sock")
         let server = UnixSocketServer(path: socketURL.path) { [weak self] data in
@@ -44,13 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.handleSocketCommand(text).data(using: .utf8)
             }
         }
-        do {
-            try server.start()
-            log.info("Socket server listening at \(socketURL.path)")
-            socketServer = server
-        } catch {
-            log.error("Socket server failed: \(error)")
-        }
+        try server.start()
+        socketServer = server
     }
 
     @MainActor

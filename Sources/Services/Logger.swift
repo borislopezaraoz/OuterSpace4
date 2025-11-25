@@ -9,7 +9,7 @@ import Foundation
 public final class Logger {
     // MARK: Private state
 
-    private static let minimumContextWidth = 20
+    private static let minimumContextWidth = 30
 
     private let paddedContext: String
     private let writer: (String) -> Void

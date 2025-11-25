@@ -207,7 +207,7 @@ extension HUD: NSWindowDelegate {
 
 extension HUD: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        log.info("Loaded")
+        // log.info("Loaded")
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

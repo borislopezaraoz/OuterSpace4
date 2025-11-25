@@ -56,6 +56,12 @@ public final class HUD: NSObject {
         window.orderOut(nil)
     }
 
+    /// Requests application termination. For testing only.
+    func exit() {
+        log.info("Exit requested; terminating app")
+        NSApplication.shared.terminate(nil)
+    }
+
     /// Animates the HUD to a new size.
     func resize(to size: CGSize) {
         var frame = window.frame

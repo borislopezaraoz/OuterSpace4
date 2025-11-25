@@ -8,7 +8,7 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     private let log: Logger
     private let jsLog: Logger
     private let commandRunner = CommandRunner()
-    private weak var owner: HUD?
+    private weak var hud: HUD?
 
     init(name: String, controller: WKUserContentController) {
         self.log = Logger(context: "HUD/\(name)/JSBridge")
@@ -17,8 +17,8 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         controller.add(self, name: "OuterSpace")
     }
 
-    func setOwner(_ owner: HUD) {
-        self.owner = owner
+    func setOwner(_ hud: HUD) {
+        self.hud = hud
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -42,9 +42,10 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
 
     private func handleHUDEvent(method: String) {
         switch method {
-        case "ready": owner?.ready()
-        case "show": owner?.show()
-        case "hide": owner?.hide()
+        case "ready": hud?.ready()
+        case "show": hud?.show()
+        case "hide": hud?.hide()
+        case "exit": hud?.exit()
         default: log.warn("Unknown HUD JS method: \(method)")
         }
     }
@@ -113,7 +114,7 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     }
 
     private func send(_ payload: [String: Any]) {
-        DispatchQueue.main.async { self.owner?.send(payload) }
+        DispatchQueue.main.async { self.hud?.send(payload) }
     }
 
     private func parseJSON(_ text: String) -> Any? {

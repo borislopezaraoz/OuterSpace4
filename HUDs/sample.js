@@ -3,9 +3,12 @@ async function handleOuterSpaceMessage(message) {
   document.getElementById('messages').textContent = JSON.stringify(message);
   hud.show();
 
-  const output = await cmd.run('echo sample-run');
-  log.info(`[cmd.run] -> ${output}`);
+  log.info('starting two sleep commands');
+  const firstSleep = cmd.run('sleep 5');
+  const secondSleep = cmd.run('sleep 5');
+  log.info('waiting for both commands to finish');
+  await Promise.all([firstSleep, secondSleep]);
 
-  const json = await cmd.json("echo '{\"status\":\"ok\"}'");
-  log.info(`[cmd.json] -> ${JSON.stringify(json)}`);
+  log.info('completed both commands, requesting exit');
+  hud.exit();
 }

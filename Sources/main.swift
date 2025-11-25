@@ -19,7 +19,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             huds = hudHTML.map { HUD(htmlURL: $0) }
 
             sendBootMessages()
-            scheduleAutoExit()
         } catch {
             fputs("HUD failed: \(error)\n", stderr)
             NSApp.terminate(nil)
@@ -33,12 +32,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             for hud in huds {
                 hud.send(["event": "from-swift", "hud": "\(hud)"])
             }
-        }
-    }
-
-    private func scheduleAutoExit() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            NSApp.terminate(nil)
         }
     }
 

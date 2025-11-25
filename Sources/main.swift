@@ -4,16 +4,13 @@ import Foundation
 // MARK: - AppDelegate
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var huds: [HUD] = []
     private var hudLookup: [String: HUD] = [:]
     private var socketServer: UnixSocketServer?
-    private var hudHome: URL?
     private let log = Logger(context: "App")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let home = try Self.resolveHUDHome()
-            hudHome = home
             let hudHTML = try Self.discoverHUDs(in: home)
             guard !hudHTML.isEmpty else {
                 log.warn("No HUDs found in \(home.path)")
@@ -21,21 +18,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
 
-            let instances = hudHTML.map { HUD(htmlURL: $0) }
-            huds = instances
-            hudLookup = Dictionary(uniqueKeysWithValues: instances.map { ($0.name, $0) })
-
-            try startSocketServer()
+            hudLookup = Dictionary(uniqueKeysWithValues: hudHTML.map { fileURL in
+                let hud = HUD(htmlURL: fileURL)
+                return (hud.name, hud)
+            })
+            try startSocketServer(home: home)
         } catch {
             log.error("HUD failed: \(error)")
             NSApp.terminate(nil)
         }
     }
 
-    private func startSocketServer() throws {
-        guard let home = hudHome else {
-            throw RunnerError.missingHome
-        }
+    private func startSocketServer(home: URL) throws {
         let socketURL = home.appendingPathComponent("outerspace.sock")
         let server = UnixSocketServer(path: socketURL.path) { [weak self] data in
             guard

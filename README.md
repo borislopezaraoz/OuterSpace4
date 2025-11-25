@@ -68,8 +68,8 @@ Errors are logged automatically and reject the Promise. You can inspect `HUDs/Ou
 The app exposes a UNIX domain socket named `outerspace.sock` under `OUTERSPACE_HOME`. Send the name of the HUD (typically the HTML filename) to activate it:
 
 ```sh
-printf 'sample.html\n' | socat - UNIX-CONNECT:$OUTERSPACE_HOME/outerspace.sock
-# -> OK Activated HUD(sample.html)
+printf 'sample\n' | socat - UNIX-CONNECT:$OUTERSPACE_HOME/outerspace.sock
+# -> OK Activated HUD(sample)
 ```
 
 Behind the scenes the helper forwards a simple `{"event":"socket-activate"}` message to the HUD, which you can use as a signal to update your UI. Any tool capable of writing to a UNIX socket (`socat`, Python, etc.) can trigger HUDs this way.

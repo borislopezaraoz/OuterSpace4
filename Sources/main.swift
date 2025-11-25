@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var huds: [HUD] = []
     private var socketServer: UnixSocketServer?
     private var hudHome: URL?
+    private let log = Logger(context: "App")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -14,14 +15,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hudHome = home
             let hudHTML = try Self.discoverHUDs(in: home)
             guard !hudHTML.isEmpty else {
-                print("No HUDs found in \(home.path)")
+                log.warn("No HUDs found in \(home.path)")
                 NSApp.terminate(nil)
                 return
             }
 
             huds = hudHTML.map { HUD(htmlURL: $0) }
 
-            sendBootMessages()
             startSocketServer()
         } catch {
             fputs("HUD failed: \(error)\n", stderr)
@@ -29,19 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func sendBootMessages() {
-        guard !huds.isEmpty else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self else { return }
-            for hud in huds {
-                hud.send(["event": "from-swift", "hud": "\(hud)"])
-            }
-        }
-    }
-
     private func startSocketServer() {
         guard let home = hudHome else {
-            fputs("Socket server cannot start without OUTERSPACE_HOME\n", stderr)
+            log.error("Socket server cannot start without OUTERSPACE_HOME")
             return
         }
         let socketURL = home.appendingPathComponent("outerspace.sock")
@@ -50,28 +40,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let self,
                 let text = String(data: data, encoding: .utf8)
             else { return nil }
-            let response = self.handleSocketCommand(text)
-            return response.data(using: .utf8)
+            return DispatchQueue.main.sync {
+                self.handleSocketCommand(text).data(using: .utf8)
+            }
         }
         do {
             try server.start()
-            print("Socket server listening at \(socketURL.path)")
+            log.info("Socket server listening at \(socketURL.path)")
             socketServer = server
         } catch {
-            fputs("Socket server failed: \(error)\n", stderr)
+            log.error("Socket server failed: \(error)")
         }
     }
 
+    @MainActor
     private func handleSocketCommand(_ rawInput: String) -> String {
         let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
+            log.warn("Socket command missing HUD name")
             return "ERR Missing HUD name\n"
         }
         guard let target = huds.first(where: { $0.matches(name: trimmed) }) else {
+            log.warn("Socket target not found: \(trimmed)")
             return "ERR HUD \(trimmed) not found\n"
         }
 
         target.send(["event": "socket-activate", "hud": "\(target)"])
+        log.info("Activated \(target)")
         return "OK Activated \(target)\n"
     }
 

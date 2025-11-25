@@ -16,30 +16,33 @@ public final class CommandRunner: CommandExecuting {
         task.launchPath = "/bin/sh"
         task.arguments = ["-c", command]
 
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = pipe
+        let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
+        task.standardOutput = stdoutPipe
+        task.standardError = stderrPipe
 
         do {
             try task.run()
         } catch {
-            throw CommandRunnerError.launchFailed(error.localizedDescription)
+            throw CommandRunnerError.launchFailed(command: command, reason: error.localizedDescription)
         }
 
         task.waitUntilExit()
 
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let rawOutput = String(data: data, encoding: .utf8) else {
-            throw CommandRunnerError.launchFailed("Unable to decode command output")
-        }
-        let output = rawOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stdout = CommandRunner.readString(from: stdoutPipe)
+        let stderr = CommandRunner.readString(from: stderrPipe)
         let status = task.terminationStatus
 
         if status != 0 {
-            throw CommandRunnerError.nonZeroExit(status: status, output: output)
+            throw CommandRunnerError.nonZeroExit(
+                command: command,
+                status: status,
+                stdout: stdout,
+                stderr: stderr
+            )
         }
 
-        return CommandRunnerResult(output: output, exitCode: status)
+        return CommandRunnerResult(stdout: stdout, stderr: stderr, exitCode: status)
     }
 }
 
@@ -53,26 +56,50 @@ public protocol CommandExecuting {
 
 /// Result of executing a shell command.
 public struct CommandRunnerResult {
-    public let output: String
+    public let stdout: String
+    public let stderr: String
     public let exitCode: Int32
 
-    public init(output: String, exitCode: Int32) {
-        self.output = output
+    /// Backwards-compatible alias for stdout.
+    public var output: String { stdout }
+
+    public init(stdout: String, stderr: String, exitCode: Int32) {
+        self.stdout = stdout
+        self.stderr = stderr
         self.exitCode = exitCode
     }
 }
 
 /// Errors that can occur while launching or running a shell command.
-public enum CommandRunnerError: Error, CustomStringConvertible {
-    case nonZeroExit(status: Int32, output: String)
-    case launchFailed(String)
+public enum CommandRunnerError: Error, CustomStringConvertible, LocalizedError {
+    case nonZeroExit(command: String, status: Int32, stdout: String, stderr: String)
+    case launchFailed(command: String, reason: String)
 
     public var description: String {
         switch self {
-        case .nonZeroExit(let status, let output):
-            return "Command failed with status \(status): \(output)"
-        case .launchFailed(let message):
-            return "Command failed to launch: \(message)"
+        case let .nonZeroExit(command, status, stdout, stderr):
+            return """
+            Command failed!
+            command: `\(command)`
+            status: \(status)
+            stdout: \(stdout)
+            stderr: \(stderr)
+            """
+        case let .launchFailed(command, reason):
+            return """
+            Command failed to launch
+            command: `\(command)`
+            reason: \(reason)
+            """
         }
+    }
+
+    public var errorDescription: String? { description }
+}
+
+private extension CommandRunner {
+    static func readString(from pipe: Pipe) -> String {
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 }

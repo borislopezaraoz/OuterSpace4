@@ -5,6 +5,7 @@ import Foundation
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var huds: [HUD] = []
+    private var hudLookup: [String: HUD] = [:]
     private var socketServer: UnixSocketServer?
     private var hudHome: URL?
     private let log = Logger(context: "App")
@@ -20,7 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
 
-            huds = hudHTML.map { HUD(htmlURL: $0) }
+            let instances = hudHTML.map { HUD(htmlURL: $0) }
+            huds = instances
+            hudLookup = Dictionary(uniqueKeysWithValues: instances.map { ($0.name, $0) })
 
             try startSocketServer()
         } catch {
@@ -54,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.warn("Socket command missing HUD name")
             return "ERR Missing HUD name\n"
         }
-        guard let target = huds.first(where: { $0.matches(name: trimmed) }) else {
+        guard let target = hudLookup[trimmed] else {
             log.warn("Socket target not found: \(trimmed)")
             return "ERR HUD \(trimmed) not found\n"
         }

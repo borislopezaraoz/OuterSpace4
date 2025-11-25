@@ -70,6 +70,7 @@ function handleResponse(message) {
     return;
   }
   if (message.isError === true) {
+    log.error(message.error);
     entry.reject(new Error(message.error ?? 'Request failed'));
   } else {
     entry.resolve(message.response);

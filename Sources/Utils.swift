@@ -36,4 +36,16 @@ enum Utils {
         }
         return url
     }
+
+    /// Lists files with the given extension in the provided directory.
+    static func files(withExtension ext: String, in directory: URL) throws -> [URL] {
+        let entries = try FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        )
+        return entries
+            .filter { $0.pathExtension.caseInsensitiveCompare(ext) == .orderedSame }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
 }

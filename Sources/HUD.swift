@@ -17,9 +17,9 @@ public final class HUD: NSObject {
     private let window: Window
     private let webView: WKWebView
     private let bridge: JSBridge
-    private var readyFlag = false
+    private var ready = false
 
-    public var isReady: Bool { readyFlag }
+    public var isReady: Bool { ready }
 
     // MARK: Public API
 
@@ -41,8 +41,8 @@ public final class HUD: NSObject {
 
     // MARK: Lifecycle
 
-    func ready() {
-        readyFlag = true
+    func markReady() {
+        ready = true
         log.info("Ready!")
     }
 
@@ -89,11 +89,6 @@ public final class HUD: NSObject {
 
     /// Sends a JSON-compatible message to the underlying webpage.
     func send(_ message: [String: Any]) {
-        guard JSONSerialization.isValidJSONObject(message) else {
-            log.error("HUD received a non JSON-serializable message.")
-            return
-        }
-
         guard isReady else {
             log.warn("HUD dropped message because the page is not ready.")
             return
@@ -127,7 +122,7 @@ public final class HUD: NSObject {
         window.collectionBehavior = [.transient, .fullScreenAuxiliary]
         window.alphaValue = 0.85
 
-        let content = NSView(frame: frame)
+        let content = NSView(frame: frame) // matches window bounds so the HUD fills the entire window
         content.wantsLayer = true
         content.layer?.cornerRadius = 12
         content.layer?.masksToBounds = true
@@ -202,10 +197,6 @@ extension HUD: NSWindowDelegate {
 }
 
 extension HUD: WKNavigationDelegate {
-    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        // log.info("Loaded")
-    }
-
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         log.error("Failed navigation: \(error.localizedDescription)")
     }
@@ -219,6 +210,6 @@ extension HUD: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        readyFlag = false
+        ready = false
     }
 }

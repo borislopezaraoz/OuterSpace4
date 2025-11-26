@@ -42,7 +42,7 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
 
     private func handleHUDEvent(method: String) {
         switch method {
-        case "ready": hud?.ready()
+        case "ready": hud?.markReady()
         case "show": hud?.show()
         case "hide": hud?.hide()
         case "exit": hud?.exit()

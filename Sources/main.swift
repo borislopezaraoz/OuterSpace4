@@ -75,19 +75,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startReadinessMonitor() {
         guard readinessMonitor == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .background))
-        timer.schedule(deadline: .now() + .seconds(1), repeating: .seconds(60))
-        timer.setEventHandler { [weak self] in
-            DispatchQueue.main.async { self?.logSlowHUDs() }
-        }
+        timer.schedule(deadline: .now() + .seconds(5), repeating: .seconds(60))
+        timer.setEventHandler { [weak self] in self?.reportSlowHUDs() }
         readinessMonitor = timer
         timer.resume()
     }
 
-    @MainActor
-    private func logSlowHUDs() {
-        guard let huds else { return }
-        for hud in huds.values where hud.isReady == false {
-            log.warn("\(hud) is not ready yet!")
+    private func reportSlowHUDs() {
+        DispatchQueue.main.async {
+            for hud in self.huds.values where !hud.isReady {
+                log.warn("\(hud) is not ready yet!")
+            }
         }
     }
 }

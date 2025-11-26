@@ -22,6 +22,7 @@ final class UnixSocketServer {
     }
 
     deinit {
+        log.info("stopping server...")
         stop()
     }
 

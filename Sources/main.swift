@@ -2,28 +2,33 @@ import AppKit
 import Foundation
 
 private let outerSpaceHomeEnv = "OUTERSPACE_HOME"
+private let socketFilename = "OuterSpace.socket"
 
 // MARK: - AppDelegate
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var hudLookup: [String: HUD] = [:]
+    private var huds: [String: HUD] = [:]
     private var socketServer: UnixSocketServer?
+    private var homeDirectory: URL?
     private let log = Logger(context: "App")
 
     @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let home = try Utils.directory(fromEnv: outerSpaceHomeEnv)
+            homeDirectory = home
+            log.info("Starting OuterSpace (home: \(home.path))")
             try startSocketServer(home: home)
             try reloadHUDs(home: home)
+            log.info("OuterSpace ready with \(huds.count) HUD(s)")
         } catch {
-            log.error("HUD failed: \(error)")
+            log.error("OuterSpace failed to start: \(error)")
             NSApp.terminate(nil)
         }
     }
 
     private func startSocketServer(home: URL) throws {
-        let socketURL = home.appendingPathComponent("OuterSpace.socket")
+        let socketURL = home.appendingPathComponent(socketFilename)
         let server = UnixSocketServer(path: socketURL.path) { [weak self] data in
             guard
                 let self,
@@ -35,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         try server.start()
         socketServer = server
+        log.info("Socket listening at \(socketURL.path)")
     }
 
     @MainActor
@@ -44,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.warn("Socket command missing HUD name")
             return "ERR Missing HUD name\n"
         }
-        guard let target = hudLookup[trimmed] else {
+        guard let target = huds[trimmed] else {
             log.warn("Socket target not found: \(trimmed)")
             return "ERR HUD \(trimmed) not found\n"
         }
@@ -67,15 +73,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         guard !hudFiles.isEmpty else {
             log.warn("No HUDs found in \(home.path)")
-            hudLookup.removeAll()
+            huds.removeAll()
             return
         }
 
-        hudLookup = Dictionary(uniqueKeysWithValues: hudFiles.map { fileURL in
+        huds = Dictionary(uniqueKeysWithValues: hudFiles.map { fileURL in
             let hud = HUD(htmlURL: fileURL)
             return (hud.name, hud)
         })
-        log.info("Loaded \(hudLookup.count) HUD(s)")
+        log.info("Loaded \(huds.count) HUD(s)")
     }
 }
 

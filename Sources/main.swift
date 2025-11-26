@@ -58,24 +58,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     private func reloadHUDs() throws {
-        let entries = try FileManager.default.contentsOfDirectory(
-            at: home,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        )
-        let hudFiles = entries
-            .filter { $0.pathExtension.lowercased() == "html" }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-
+        let hudFiles = try Utils.files(withExtension: "html", in: home)
         guard !hudFiles.isEmpty else {
-            log.warn("No HUDs found in \(home.path)")
+            log.warn("No html files found in \(home.path)")
             huds.removeAll()
             return
         }
-
         huds = Dictionary(uniqueKeysWithValues: hudFiles.map { fileURL in
             let hud = HUD(htmlURL: fileURL)
-            log.info("Loaded \(hud)")
             return (hud.name, hud)
         })
     }

@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var socketServer: UnixSocketServer?
     private let log = Logger(context: "App")
 
+    @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let home = try Utils.directory(fromEnv: outerSpaceHomeEnv)
@@ -53,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return "OK Activated \(target)\n"
     }
 
+    @MainActor
     private func reloadHUDs(home: URL) throws {
         let entries = try FileManager.default.contentsOfDirectory(
             at: home,

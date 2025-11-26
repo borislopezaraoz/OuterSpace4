@@ -14,12 +14,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
+        log.info("Starting OuterSpace...")
         do {
             home = try Utils.directory(fromEnv: outerSpaceHomeEnv)
-            log.info("Starting OuterSpace with home = \(home.path)")
+            log.info("home = \(home.path)")
             try startSocketServer()
             try reloadHUDs()
-            log.info("Loaded \(huds.count) HUDs")
         } catch {
             log.error("Failed to start: \(error)")
             NSApp.terminate(nil)

@@ -12,7 +12,7 @@ public final class HUD: NSObject {
 
     // MARK: Private state
 
-    private let name: String
+    public let name: String
     private let log: Logger
     private let window: Window
     private let webView: WKWebView
@@ -23,7 +23,7 @@ public final class HUD: NSObject {
 
     /// Configures the backing window and kicks off the HTML load.
     init(htmlURL: URL) {
-        self.name = HUD.baseName(for: htmlURL)
+        self.name = htmlURL.deletingPathExtension().lastPathComponent
         self.log = Logger(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow()
         (self.webView, self.bridge) = HUD.buildWebView(htmlURL, self.name, self.window)
@@ -79,12 +79,6 @@ public final class HUD: NSObject {
     /// Updates the window transparency used for the HUD.
     func setTransparency(_ alpha: CGFloat) {
         window.alphaValue = alpha
-    }
-
-    /// Checks whether this HUD's identifier matches the provided name.
-    func matches(name candidate: String) -> Bool {
-        let normalized = HUD.normalizeCandidateName(candidate)
-        return name.caseInsensitiveCompare(normalized) == .orderedSame
     }
 
     var isVisible: Bool {
@@ -197,21 +191,6 @@ public final class HUD: NSObject {
     }
 
 }
-
-private extension HUD {
-    static func baseName(for url: URL) -> String {
-        url.deletingPathExtension().lastPathComponent
-    }
-
-    static func normalizeCandidateName(_ candidate: String) -> String {
-        let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "" }
-        let fileName = (trimmed as NSString).lastPathComponent
-        let base = (fileName as NSString).deletingPathExtension
-        return base.isEmpty ? fileName : base
-    }
-}
-
 // MARK: - Delegates
 
 extension HUD: NSWindowDelegate {

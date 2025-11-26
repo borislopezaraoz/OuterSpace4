@@ -9,25 +9,24 @@ private let socketFilename = "OuterSpace.socket"
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var huds: [String: HUD] = [:]
     private var socketServer: UnixSocketServer?
-    private var homeDirectory: URL?
+    private var home: URL!
     private let log = Logger(context: "App")
 
     @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
-            let home = try Utils.directory(fromEnv: outerSpaceHomeEnv)
-            homeDirectory = home
-            log.info("Starting OuterSpace (home: \(home.path))")
-            try startSocketServer(home: home)
-            try reloadHUDs(home: home)
-            log.info("OuterSpace ready with \(huds.count) HUD(s)")
+            home = try Utils.directory(fromEnv: outerSpaceHomeEnv)
+            log.info("Starting OuterSpace with home = \(home.path)")
+            try startSocketServer()
+            try reloadHUDs()
+            log.info("Loaded \(huds.count) HUDs")
         } catch {
-            log.error("OuterSpace failed to start: \(error)")
+            log.error("Failed to start: \(error)")
             NSApp.terminate(nil)
         }
     }
 
-    private func startSocketServer(home: URL) throws {
+    private func startSocketServer() throws {
         let socketURL = home.appendingPathComponent(socketFilename)
         let server = UnixSocketServer(path: socketURL.path) { [weak self] data in
             guard
@@ -40,7 +39,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         try server.start()
         socketServer = server
-        log.info("Socket listening at \(socketURL.path)")
     }
 
     @MainActor
@@ -61,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @MainActor
-    private func reloadHUDs(home: URL) throws {
+    private func reloadHUDs() throws {
         let entries = try FileManager.default.contentsOfDirectory(
             at: home,
             includingPropertiesForKeys: nil,
@@ -79,9 +77,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         huds = Dictionary(uniqueKeysWithValues: hudFiles.map { fileURL in
             let hud = HUD(htmlURL: fileURL)
+            log.info("Loaded \(hud)")
             return (hud.name, hud)
         })
-        log.info("Loaded \(huds.count) HUD(s)")
     }
 }
 

@@ -10,7 +10,7 @@ private let log = Logger(context: "App")
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var home: URL!
-    private var huds: [String: HUD]!
+    private var huds: [String: HUD] = [:]
     private var readinessMonitor: DispatchSourceTimer?
 
     @MainActor
@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.warn("Socket command missing HUD name")
             return "ERR Missing HUD name\n"
         }
+        // NOTE: Future socket commands (reload, broadcast, etc.) will go here.
         guard let target = huds[trimmed] else {
             log.warn("Socket target not found: \(trimmed)")
             return "ERR HUD \(trimmed) not found\n"
@@ -82,7 +83,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func reportSlowHUDs() {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             for hud in self.huds.values where !hud.isReady {
                 log.warn("\(hud) is not ready yet!")
             }

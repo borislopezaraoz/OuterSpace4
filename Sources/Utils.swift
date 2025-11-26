@@ -1,0 +1,39 @@
+// Utils.swift
+// Generic helper functions shared across modules.
+
+import Foundation
+
+enum Utils {
+    enum EnvError: LocalizedError {
+        case missing(String)
+        case invalidPath(String)
+        case notDirectory(String)
+
+        var errorDescription: String? {
+            switch self {
+            case let .missing(name):
+                return "Environment variable \(name) is not set."
+            case let .invalidPath(path):
+                return "Path does not exist: \(path)"
+            case let .notDirectory(path):
+                return "Path is not a directory: \(path)"
+            }
+        }
+    }
+
+    /// Returns a directory URL from the given environment variable.
+    static func directory(fromEnv name: String) throws -> URL {
+        guard let value = ProcessInfo.processInfo.environment[name], !value.isEmpty else {
+            throw EnvError.missing(name)
+        }
+        let url = URL(fileURLWithPath: value, isDirectory: true)
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
+            throw EnvError.invalidPath(value)
+        }
+        guard isDirectory.boolValue else {
+            throw EnvError.notDirectory(value)
+        }
+        return url
+    }
+}

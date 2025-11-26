@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 
+private let outerSpaceHomeEnv = "OUTERSPACE_HOME"
+
 // MARK: - AppDelegate
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -10,19 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
-            let home = try Self.resolveHUDHome()
-            let hudHTML = try Self.discoverHUDs(in: home)
-            guard !hudHTML.isEmpty else {
-                log.warn("No HUDs found in \(home.path)")
-                NSApp.terminate(nil)
-                return
-            }
-
-            hudLookup = Dictionary(uniqueKeysWithValues: hudHTML.map { fileURL in
-                let hud = HUD(htmlURL: fileURL)
-                return (hud.name, hud)
-            })
+            let home = try Utils.directory(fromEnv: outerSpaceHomeEnv)
             try startSocketServer(home: home)
+            try reloadHUDs(home: home)
         } catch {
             log.error("HUD failed: \(error)")
             NSApp.terminate(nil)
@@ -30,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startSocketServer(home: URL) throws {
-        let socketURL = home.appendingPathComponent("outerspace.sock")
+        let socketURL = home.appendingPathComponent("OuterSpace.socket")
         let server = UnixSocketServer(path: socketURL.path) { [weak self] data in
             guard
                 let self,
@@ -61,41 +53,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return "OK Activated \(target)\n"
     }
 
-    private static func resolveHUDHome() throws -> URL {
-        guard let path = ProcessInfo.processInfo.environment["OUTERSPACE_HOME"], !path.isEmpty else {
-            throw RunnerError.missingHome
-        }
-        let url = URL(fileURLWithPath: path, isDirectory: true)
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-            throw RunnerError.invalidHome(url.path)
-        }
-        return url
-    }
-
-    private static func discoverHUDs(in home: URL) throws -> [URL] {
+    private func reloadHUDs(home: URL) throws {
         let entries = try FileManager.default.contentsOfDirectory(
             at: home,
             includingPropertiesForKeys: nil,
             options: [.skipsHiddenFiles]
         )
-        return entries
+        let hudFiles = entries
             .filter { $0.pathExtension.lowercased() == "html" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-    }
-}
 
-private enum RunnerError: LocalizedError {
-    case missingHome
-    case invalidHome(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .missingHome:
-            return "OUTERSPACE_HOME is not set."
-        case .invalidHome(let path):
-            return "OUTERSPACE_HOME does not point to a directory: \(path)"
+        guard !hudFiles.isEmpty else {
+            log.warn("No HUDs found in \(home.path)")
+            hudLookup.removeAll()
+            return
         }
+
+        hudLookup = Dictionary(uniqueKeysWithValues: hudFiles.map { fileURL in
+            let hud = HUD(htmlURL: fileURL)
+            return (hud.name, hud)
+        })
+        log.info("Loaded \(hudLookup.count) HUD(s)")
     }
 }
 

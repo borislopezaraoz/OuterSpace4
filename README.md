@@ -65,10 +65,10 @@ Errors are logged automatically and reject the Promise. You can inspect `HUDs/Ou
 
 ## Activating HUDs from other processes
 
-The app exposes a UNIX domain socket named `outerspace.sock` under `OUTERSPACE_HOME`. Send the name of the HUD (typically the HTML filename) to activate it:
+The app exposes a UNIX domain socket named `OuterSpace.socket` under `OUTERSPACE_HOME`. Send the name of the HUD (typically the HTML filename) to activate it:
 
 ```sh
-printf 'sample\n' | socat - UNIX-CONNECT:$OUTERSPACE_HOME/outerspace.sock
+printf 'sample\n' | socat - UNIX-CONNECT:$OUTERSPACE_HOME/OuterSpace.socket
 # -> OK Activated HUD(sample)
 ```
 

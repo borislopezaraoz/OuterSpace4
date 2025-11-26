@@ -8,19 +8,16 @@ import Darwin
 final class SocketServer {
     typealias MessageHandler = (Data) -> Data?
 
-    private var path: String = ""
-    private var handler: MessageHandler?
     private let queue = DispatchQueue(label: "OuterSpace.SocketServer")
     private let log = Logger(context: "SocketServer")
 
     private var listenFD: Int32 = -1
     private var source: DispatchSourceRead?
+    private var handler: MessageHandler?
+    private var path: String = ""
 
     static let shared = SocketServer()
-
-    private init(path: String = "") {
-        self.path = path
-    }
+    private init() {}
 
     /// Starts listening on the configured path.
     func start(path: String, handler: @escaping MessageHandler) throws {
@@ -46,8 +43,10 @@ final class SocketServer {
 
     /// Stops accepting new connections and closes the socket.
     func stop() {
-        source?.cancel()
-        source = nil
+        guard let source else { return }
+        log.info("Stopping socket server")
+        source.cancel()
+        self.source = nil
     }
 
     // MARK: - Socket plumbing
@@ -61,9 +60,7 @@ final class SocketServer {
         unlink(path)
 
         var address = sockaddr_un()
-        #if os(macOS)
         address.sun_len = UInt8(MemoryLayout.size(ofValue: address))
-        #endif
         address.sun_family = sa_family_t(AF_UNIX)
 
         try encodePath(into: &address, path: path)

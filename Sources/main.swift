@@ -3,14 +3,14 @@ import Foundation
 
 private let outerSpaceHomeEnv = "OUTERSPACE_HOME"
 private let socketFilename = "OuterSpace.socket"
+private let log = Logger(context: "App")
 
 // MARK: - AppDelegate
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var huds: [String: HUD] = [:]
-    private var socketServer: UnixSocketServer?
+
     private var home: URL!
-    private let log = Logger(context: "App")
+    private var huds: [String: HUD]!
 
     @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func startSocketServer() throws {
         let socketURL = home.appendingPathComponent(socketFilename)
-        let server = UnixSocketServer(path: socketURL.path) { [weak self] data in
+        try SocketServer.shared.start(path: socketURL.path) { [weak self] data in
             guard
                 let self,
                 let text = String(data: data, encoding: .utf8)
@@ -37,8 +37,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.handleSocketCommand(text).data(using: .utf8)
             }
         }
-        try server.start()
-        socketServer = server
     }
 
     @MainActor

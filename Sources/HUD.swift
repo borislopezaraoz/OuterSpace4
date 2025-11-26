@@ -17,7 +17,9 @@ public final class HUD: NSObject {
     private let window: Window
     private let webView: WKWebView
     private let bridge: JSBridge
-    private var isReady = false
+    private var readyFlag = false
+
+    public var isReady: Bool { readyFlag }
 
     // MARK: Public API
 
@@ -40,7 +42,7 @@ public final class HUD: NSObject {
     // MARK: Lifecycle
 
     func ready() {
-        isReady = true
+        readyFlag = true
         log.info("Ready!")
     }
 
@@ -217,6 +219,6 @@ extension HUD: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        isReady = false
+        readyFlag = false
     }
 }

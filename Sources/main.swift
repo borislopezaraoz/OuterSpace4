@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var home: URL!
     private var huds: [String: HUD]!
+    private var readinessMonitor: DispatchSourceTimer?
 
     @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -20,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.info("home = \(home.path)")
             try startSocketServer()
             try reloadHUDs()
+            startReadinessMonitor()
         } catch {
             log.error("Failed to start: \(error)")
             NSApp.terminate(nil)
@@ -68,6 +70,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let hud = HUD(htmlURL: fileURL)
             return (hud.name, hud)
         })
+    }
+
+    private func startReadinessMonitor() {
+        guard readinessMonitor == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .background))
+        timer.schedule(deadline: .now() + .seconds(1), repeating: .seconds(60))
+        timer.setEventHandler { [weak self] in
+            DispatchQueue.main.async { self?.logSlowHUDs() }
+        }
+        readinessMonitor = timer
+        timer.resume()
+    }
+
+    @MainActor
+    private func logSlowHUDs() {
+        guard let huds else { return }
+        for hud in huds.values where hud.isReady == false {
+            log.warn("\(hud) is not ready yet!")
+        }
     }
 }
 

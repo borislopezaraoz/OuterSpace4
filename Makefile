@@ -17,7 +17,7 @@ run: $(HUD_BIN)
 
 # Build and run the full Swift test suite
 test: $(TEST_BIN)
-	@$(RUN_ENV) $(TEST_BIN)
+	@$(TEST_BIN)
 
 # Remove all build artefacts
 clean:

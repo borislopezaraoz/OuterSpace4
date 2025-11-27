@@ -16,7 +16,7 @@ public final class HUD: NSObject {
     private let log: Logger
     private let window: Window
     private let webView: WKWebView
-    private let bridge: JSBridge
+    private let bridge: Bridge
     private var ready = false
 
     public var isReady: Bool { ready }
@@ -29,7 +29,7 @@ public final class HUD: NSObject {
         self.log = Logger(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow()
         self.webView = HUD.buildWebView(htmlURL, self.window)
-        self.bridge = JSBridge(name: self.name, webView: webView)
+        self.bridge = Bridge(name: self.name, webView: webView)
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self

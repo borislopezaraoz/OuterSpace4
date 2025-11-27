@@ -48,4 +48,10 @@ enum Utils {
             .filter { $0.pathExtension.caseInsensitiveCompare(ext) == .orderedSame }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
+
+    /// Parses a JSON string into Foundation objects.
+    static func parseJSON(_ text: String) -> Any? {
+        guard let data = text.data(using: .utf8) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data)
+    }
 }

@@ -8,7 +8,7 @@ Each HUD is an `.html` file living under `OUTERSPACE_HOME`. When the app launche
 
 - `Sources/main.swift` - main program loads HUDs from `OUTERSPACE_HOME`
 - `Sources/HUD.swift` – HUD window
-- `Sources/JSBridge.swift` - JS <-> Swift bridge
+- `Sources/Bridge.swift` - Swift <-> JS bridge
 - `Sources/Services/` – shared Swift services (logger, command runner) that HUDs can invoke through adapters
 - `HUDs/` – sample HUD home. Contains `OuterSpace.js` (the JS helper every HUD page must include) and `sample.html`
 - `Tests/` – manual harness that currently exercises the command runner service
@@ -57,6 +57,7 @@ The page receives the payload through your `handleOuterSpaceMessage` implementat
 `OuterSpace.js` exposes helper APIs so your JS can invoke Swift functionality:
 
 - `hud.ready()`, `hud.show()`, `hud.hide()` – control window visibility
+- `hud.respond(requestId, payload)` – reply to a Swift request (e.g., after user input)
 - `log.debug/info/warn/error(message)` – routes logs back to Swift
 - `cmd.run(command)` – runs a shell command and returns a Promise that resolves to whatever the command printed
 - `cmd.json(command)` – runs a command expected to produce JSON; the Promise resolves to the parsed object
@@ -73,6 +74,15 @@ printf 'sample\n' | socat - UNIX-CONNECT:$OUTERSPACE_HOME/OuterSpace.socket
 ```
 
 Behind the scenes the helper forwards a simple `{"event":"socket-activate"}` message to the HUD, which you can use as a signal to update your UI. Any tool capable of writing to a UNIX socket (`socat`, Python, etc.) can trigger HUDs this way.
+
+You can also send JSON payloads and await responses. For example, the `Selector` HUD ships with the repo and can display a list of choices:
+
+```sh
+printf 'Selector {"items":["One","Two","Three"]}\n' | tools/outerspace-cli.py
+# <- {"selection":"Two"}
+```
+
+The CLI call blocks until the HUD responds via `hud.respond(requestId, payload)`, so you can build pipelines where Swift/JS sits between two terminal commands.
 
 ## Tests
 

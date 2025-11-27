@@ -35,6 +35,7 @@ window.hud = {
   show: () => send('hud', 'show'),
   hide: () => send('hud', 'hide'),
   exit: () => send('hud', 'exit'),
+  respond: (requestId, payload) => send('hud', 'response', { requestId, payload }),
 };
 
 window.log = {

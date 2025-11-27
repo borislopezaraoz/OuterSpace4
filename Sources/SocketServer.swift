@@ -139,9 +139,27 @@ final class SocketServer {
         guard let handler else { return }
 
         if let response = handler(data) {
-            response.withUnsafeBytes { ptr in
-                guard let base = ptr.baseAddress else { return }
-                _ = write(descriptor, base, ptr.count)
+            writeResponse(response, to: descriptor)
+        }
+    }
+
+    private func writeResponse(_ data: Data, to descriptor: Int32) {
+        data.withUnsafeBytes { ptr in
+            guard let base = ptr.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
+            var remaining = ptr.count
+            var offset = 0
+            while remaining > 0 {
+                let written = write(descriptor, base.advanced(by: offset), remaining)
+                if written == -1 {
+                    if errno == EPIPE {
+                        log.warn("client disconnected before response")
+                    } else {
+                        log.warn("write failed: \(errnoDescription())")
+                    }
+                    break
+                }
+                remaining -= written
+                offset += written
             }
         }
     }

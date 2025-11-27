@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Darwin
 
 private let outerSpaceHomeEnv = "OUTERSPACE_HOME"
 private let socketFilename = "OuterSpace.socket"
@@ -35,28 +36,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let self,
                 let text = String(data: data, encoding: .utf8)
             else { return nil }
-            return DispatchQueue.main.sync {
-                self.handleSocketCommand(text).data(using: .utf8)
+            let semaphore = DispatchSemaphore(value: 0)
+            var response = "ERR\n"
+            Task { @MainActor in
+                response = await self.handleSocketCommand(text)
+                semaphore.signal()
             }
+            semaphore.wait()
+            return response.data(using: .utf8)
         }
     }
 
     @MainActor
-    private func handleSocketCommand(_ rawInput: String) -> String {
+    private func handleSocketCommand(_ rawInput: String) async -> String {
         let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             log.warn("Socket command missing HUD name")
             return "ERR Missing HUD name\n"
         }
-        // NOTE: Future socket commands (reload, broadcast, etc.) will go here.
-        guard let target = huds[trimmed] else {
+        let parts = trimmed.split(maxSplits: 1, whereSeparator: { $0.isWhitespace })
+        guard let name = parts.first else {
+            return "ERR Missing HUD name\n"
+        }
+        let hudName = String(name)
+        let payloadString = parts.count > 1 ? String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines) : nil
+        guard let target = huds[hudName] else {
             log.warn("Socket target not found: \(trimmed)")
-            return "ERR HUD \(trimmed) not found\n"
+            return "ERR HUD \(hudName) not found\n"
         }
 
-        target.send(["event": "socket-activate", "hud": "\(target)"])
-        log.info("Activated \(target)")
-        return "OK Activated \(target)\n"
+        if let payloadString, !payloadString.isEmpty {
+            guard let payload = Utils.parseJSON(payloadString) as? [String: Any] else {
+                return "ERR Invalid payload\n"
+            }
+            let response = await target.request(payload)
+            let text = Utils.jsonString(response) ?? "\(response)"
+            return text + "\n"
+        } else {
+            target.send(["event": "socket-activate", "hud": "\(target)"])
+            log.info("Activated \(target)")
+            return "OK Activated \(target)\n"
+        }
     }
 
     @MainActor
@@ -96,4 +116,5 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let delegate = AppDelegate()
 app.delegate = delegate
+signal(SIGPIPE, SIG_IGN)
 app.run()

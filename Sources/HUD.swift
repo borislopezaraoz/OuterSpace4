@@ -98,6 +98,11 @@ public final class HUD: NSObject {
         bridge.send(message)
     }
 
+    /// Sends a message that awaits a response from the HUD webpage.
+    func request(_ message: [String: Any]) async -> [String: Any] {
+        await bridge.request(message)
+    }
+
     // MARK: - Private helpers
 
     private static func buildWindow() -> Window {

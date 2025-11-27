@@ -4,12 +4,15 @@
 import Foundation
 import WebKit
 
+@MainActor
 final class Bridge: NSObject, WKScriptMessageHandler {
     private let log: Logger
     private let jsLog: Logger
     private let commandRunner = CommandRunner()
     private weak var webView: WKWebView?
     private weak var hud: HUD?
+    private var pendingRequests: [Int: CheckedContinuation<[String: Any], Never>] = [:]
+    private var nextRequestId = 1
 
     init(name: String, webView: WKWebView) {
         self.log = Logger(context: "HUD/\(name)/Bridge")
@@ -26,7 +29,6 @@ final class Bridge: NSObject, WKScriptMessageHandler {
     }
 
     /// Swift -> JS: send messages to the HUD page.
-    @MainActor
     func send(_ payload: [String: Any]) {
         guard let webView else { return }
         webView.callAsyncJavaScript(
@@ -35,6 +37,19 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             in: nil,
             in: .page
         )
+    }
+
+    /// Swift -> JS: send and await a HUD response.
+    @MainActor
+    func request(_ payload: [String: Any]) async -> [String: Any] {
+        await withCheckedContinuation { continuation in
+            let requestId = nextRequestId
+            nextRequestId += 1
+            pendingRequests[requestId] = continuation
+            var message = payload
+            message["requestId"] = requestId
+            send(message)
+        }
     }
 
     /// JS -> Swift: handle messages arriving from the HUD page.
@@ -51,20 +66,34 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         let args = payload["args"] as? [String: Any] ?? [:]
         switch service {
         case "log": handleLog(method: method, args: args)
-        case "hud": handleHUD(method: method)
+        case "hud": handleHUD(method: method, args: args)
         case "cmd": handleCommand(method: method, args: args)
         default: log.warn("Unknown HUD JS service: \(service)")
         }
     }
 
-    private func handleHUD(method: String) {
+    private func handleHUD(method: String, args: [String: Any]) {
         switch method {
         case "ready": hud?.markReady()
         case "show": hud?.show()
         case "hide": hud?.hide()
         case "exit": hud?.exit()
+        case "response": handleHUDResponse(args: args)
         default: log.warn("Unknown HUD JS method: \(method)")
         }
+    }
+
+    private func handleHUDResponse(args: [String: Any]) {
+        guard let requestId = args["requestId"] as? Int else {
+            log.warn("HUD response missing requestId: \(args)")
+            return
+        }
+        guard let continuation = pendingRequests.removeValue(forKey: requestId) else {
+            log.warn("HUD response for unknown request id \(requestId)")
+            return
+        }
+        let payload = args["payload"] as? [String: Any] ?? args
+        continuation.resume(returning: payload)
     }
 
     private func handleLog(method: String, args: [String: Any]) {
@@ -87,22 +116,25 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             return
         }
 
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.executeCommand(method: method, command: command, requestId: requestId)
-        }
-    }
-
-    /// Runs the command and sends the appropriate response payload.
-    private func executeCommand(method: String, command: String, requestId: Int) {
-        do {
-            let output = try commandRunner.run(command).output
-            switch method {
-            case "run": sendResponse(requestId: requestId, response: output)
-            case "json": sendJSONResponse(requestId: requestId, value: output)
-            default: sendError(requestId: requestId, message: "Unsupported cmd \(method)")
+        let runner = commandRunner
+        Task.detached {
+            do {
+                let output = try runner.run(command).output
+                await MainActor.run {
+                    switch method {
+                    case "run":
+                        self.sendResponse(requestId: requestId, response: output)
+                    case "json":
+                        self.sendJSONResponse(requestId: requestId, value: output)
+                    default:
+                        self.sendError(requestId: requestId, message: "Unsupported cmd \(method)")
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    self.sendError(requestId: requestId, message: error.localizedDescription)
+                }
             }
-        } catch {
-            sendError(requestId: requestId, message: error.localizedDescription)
         }
     }
 

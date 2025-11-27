@@ -88,13 +88,15 @@ public final class HUD: NSObject {
     }
 
     /// Sends a JSON-compatible message to the underlying webpage.
+    @MainActor
     func send(_ message: [String: Any]) {
         guard isReady else {
             log.warn("HUD dropped message because the page is not ready.")
             return
         }
 
-        deliver(message)
+        webView.callAsyncJavaScript("window.safelyHandleOuterSpaceMessage(message)",
+            arguments: ["message": message], in: nil, in: .page)
     }
 
     // MARK: - Private helpers
@@ -152,39 +154,6 @@ public final class HUD: NSObject {
     private final class Window: NSWindow {
         override var canBecomeKey: Bool { true }
         override var canBecomeMain: Bool { true }
-    }
-
-    // MARK: - Message delivery
-
-    private enum MessageError: LocalizedError {
-        case encodingFailed
-
-        var errorDescription: String? {
-            "message is not UTF-8 encodable"
-        }
-    }
-
-    private func deliver(_ message: [String: Any]) {
-        do {
-            let script = try makeDeliveryScript(for: message)
-            // Forward the payload to the webpage handler; JS errors surface via `error`.
-            webView.evaluateJavaScript(script) { _, error in
-                if let error {
-                    self.log.error("HUD message delivery failed: \(error.localizedDescription)")
-                }
-            }
-        } catch {
-            log.error("Failed to construct HUD message script: \(error.localizedDescription)")
-        }
-    }
-
-    private func makeDeliveryScript(for message: [String: Any]) throws -> String {
-        let data = try JSONSerialization.data(withJSONObject: message, options: [])
-        guard let json = String(data: data, encoding: .utf8) else {
-            throw MessageError.encodingFailed
-        }
-
-        return "window.safelyHandleOuterSpaceMessage(\(json));"
     }
 
 }

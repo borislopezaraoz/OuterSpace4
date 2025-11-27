@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let self,
                 let text = String(data: data, encoding: .utf8)
             else { return nil }
+            // Block the socket thread until the async HUD workflow finishes.
             let semaphore = DispatchSemaphore(value: 0)
             var response = "ERR\n"
             Task { @MainActor in

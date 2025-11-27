@@ -88,7 +88,6 @@ public final class HUD: NSObject {
     }
 
     /// Sends a JSON-compatible message to the underlying webpage.
-    @MainActor
     func send(_ message: [String: Any]) {
         guard isReady else {
             log.warn("HUD dropped message because the page is not ready.")

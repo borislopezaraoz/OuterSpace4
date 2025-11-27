@@ -16,6 +16,7 @@ public final class HUD: NSObject {
     private let log: Logger
     private let window: Window
     private let webView: WKWebView
+    private let bridge: JSBridge
     private var ready = false
 
     public var isReady: Bool { ready }
@@ -28,13 +29,11 @@ public final class HUD: NSObject {
         self.log = Logger(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow()
         self.webView = HUD.buildWebView(htmlURL, self.window)
+        self.bridge = JSBridge(name: self.name, webView: webView)
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
-        JSBridge(
-            name: self.name,
-            controller: webView.configuration.userContentController
-        ).setOwner(self)
+        bridge.setOwner(self)
     }
 
     public override var description: String {
@@ -96,8 +95,7 @@ public final class HUD: NSObject {
             return
         }
 
-        webView.callAsyncJavaScript("window.safelyHandleOuterSpaceMessage(message)",
-            arguments: ["message": message], in: nil, in: .page)
+        bridge.send(message)
     }
 
     // MARK: - Private helpers

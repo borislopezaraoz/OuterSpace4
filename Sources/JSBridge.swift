@@ -8,13 +8,15 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     private let log: Logger
     private let jsLog: Logger
     private let commandRunner = CommandRunner()
+    private weak var webView: WKWebView?
     private weak var hud: HUD?
 
-    init(name: String, controller: WKUserContentController) {
+    init(name: String, webView: WKWebView) {
         self.log = Logger(context: "HUD/\(name)/JSBridge")
         self.jsLog = Logger(context: "HUD/\(name)/JS")
+        self.webView = webView
         super.init()
-        controller.add(self, name: "OuterSpace")
+        webView.configuration.userContentController.add(self, name: "OuterSpace")
     }
 
     func setOwner(_ hud: HUD) {
@@ -113,8 +115,15 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
         ])
     }
 
-    private func send(_ payload: [String: Any]) {
-        DispatchQueue.main.async { self.hud?.send(payload) }
+    @MainActor
+    func send(_ payload: [String: Any]) {
+        guard let webView else { return }
+        webView.callAsyncJavaScript(
+            "window.safelyHandleOuterSpaceMessage(message)",
+            arguments: ["message": payload],
+            in: nil,
+            in: .page
+        )
     }
 
     private func parseJSON(_ text: String) -> Any? {

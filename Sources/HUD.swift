@@ -16,7 +16,6 @@ public final class HUD: NSObject {
     private let log: Logger
     private let window: Window
     private let webView: WKWebView
-    private let bridge: JSBridge
     private var ready = false
 
     public var isReady: Bool { ready }
@@ -28,11 +27,14 @@ public final class HUD: NSObject {
         self.name = htmlURL.deletingPathExtension().lastPathComponent
         self.log = Logger(context: "HUD/\(self.name)")
         self.window = HUD.buildWindow()
-        (self.webView, self.bridge) = HUD.buildWebView(htmlURL, self.name, self.window)
+        self.webView = HUD.buildWebView(htmlURL, self.window)
         super.init()
         self.window.delegate = self
         self.webView.navigationDelegate = self
-        self.bridge.setOwner(self)
+        JSBridge(
+            name: self.name,
+            controller: webView.configuration.userContentController
+        ).setOwner(self)
     }
 
     public override var description: String {
@@ -134,20 +136,18 @@ public final class HUD: NSObject {
 
     private static func buildWebView(
         _ htmlURL: URL,
-        _ name: String,
         _ window: Window
-    ) -> (webView: WKWebView, bridge: JSBridge) {
+    ) -> WKWebView {
         let userContentController = WKUserContentController()
         let webConfiguration = WKWebViewConfiguration()
         webConfiguration.userContentController = userContentController
-        let bridge = JSBridge(name: name, controller: userContentController)
 
         let bounds = window.contentView?.bounds ?? window.frame
         let webView = WKWebView(frame: bounds, configuration: webConfiguration)
         webView.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(webView)
         webView.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
-        return (webView, bridge)
+        return webView
     }
 
     private final class Window: NSWindow {

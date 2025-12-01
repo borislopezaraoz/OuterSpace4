@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             do {
                 let payload: [String: Any] = ["text": "Hello from Swift"]
                 if let result = try await webView.callAsyncJavaScript(
-                    "window.receiveMessageFromSwift(arguments.message)",
+                    "window.receiveMessageFromSwift(message)",
                     arguments: ["message": payload],
                     in: nil,
                     contentWorld: .page

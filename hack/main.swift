@@ -1,68 +1,61 @@
-import AppKit
+import Cocoa
 import WebKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
-    private var window: NSWindow?
-    private var webView: WKWebView?
+class App: NSObject, NSApplicationDelegate {
+    var window: NSWindow!
+    var webView: WKWebView!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 240),
-                              styleMask: [.titled, .closable, .miniaturizable],
-                              backing: .buffered,
-                              defer: false)
-        window.title = "Hack"
-        window.center()
+        let config = WKWebViewConfiguration()
+        webView = WKWebView(frame: .zero, configuration: config)
 
-        let configuration = WKWebViewConfiguration()
-        let webView = WKWebView(frame: window.contentView!.bounds, configuration: configuration)
-        webView.autoresizingMask = [.width, .height]
-        webView.navigationDelegate = self
-        window.contentView?.addSubview(webView)
-
-        self.window = window
-        self.webView = webView
+        window = NSWindow(
+            contentRect: NSMakeRect(200, 200, 600, 400),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered, defer: false
+        )
+        window.contentView = webView
         window.makeKeyAndOrderFront(nil)
 
         let html = """
-        <!doctype html>
-        <html>
-          <body style=\"font-family:-apple-system; text-align:center;\">
-            <h1>Hack JS</h1>
-            <p id=\"log\">waiting...</p>
-            <script>
-              window.receiveMessageFromSwift = function(message) {
-                const log = document.getElementById('log');
-                log.textContent = 'Received: ' + JSON.stringify(message);
-                return { echoed: message.text };
-              }
-            </script>
-          </body>
-        </html>
+        <!DOCTYPE html>
+        <html><body style=\"font-family:-apple-system; text-align:center;\">
+        <h1>Hack JS</h1>
+        <p id=\"result\">waiting...</p>
+        <script>
+        async function add(a, b) {
+          const sum = a + b;
+          const log = document.getElementById('result');
+          log.textContent = 'Result: ' + sum;
+          return sum;
+        }
+        </script>
+        </body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
+        webView.navigationDelegate = self
     }
+}
 
+extension App: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        Task { @MainActor in
+        Task {
             do {
-                let payload: [String: Any] = ["text": "Hello from Swift"]
-                if let result = try await webView.callAsyncJavaScript(
-                    "window.receiveMessageFromSwift(message)",
-                    arguments: ["message": payload],
+                let result = try await webView.callAsyncJavaScript(
+                    "return add(a, b);",
+                    arguments: ["a": 10, "b": 32],
                     in: nil,
                     contentWorld: .page
-                ) as? [String: Any] {
-                    print("JS result: \(result)")
-                }
+                ) as Any
+                print("Swift received:", result as Any)
             } catch {
-                print("JS call failed: \(error)")
+                print("JS error:", error)
             }
         }
     }
 }
 
 let app = NSApplication.shared
-let delegate = AppDelegate()
-app.setActivationPolicy(.regular)
+let delegate = App()
 app.delegate = delegate
 app.run()

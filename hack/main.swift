@@ -23,11 +23,12 @@ class App: NSObject, NSApplicationDelegate {
         <h1>Hack JS</h1>
         <p id=\"result\">waiting...</p>
         <script>
-        async function add(a, b) {
-          const sum = a + b;
+        function safelyHandleOuterSpaceMessage(message) {
           const log = document.getElementById('result');
-          log.textContent = 'Result: ' + sum;
-          return sum;
+          log.textContent = message.text;
+          return Promise.resolve({
+            "response": "blabla"
+          });
         }
         </script>
         </body></html>
@@ -41,9 +42,10 @@ extension App: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Task {
             do {
+                let payload = ["text": "foo"]
                 let result = try await webView.callAsyncJavaScript(
-                    "return add(a, b);",
-                    arguments: ["a": 10, "b": 32],
+                    "return window.safelyHandleOuterSpaceMessage(message);",
+                    arguments: ["message": payload],
                     in: nil,
                     contentWorld: .page
                 ) as Any
